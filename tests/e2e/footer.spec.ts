@@ -18,8 +18,13 @@ test('footer: identity, mail, five nav links, and five credits', async ({
 	const footer = page.locator('footer.foot');
 	await expect(footer).toHaveCount(1);
 
+	const clock = await page
+		.locator('time[data-clock]')
+		.getAttribute('datetime');
+	expect(clock).toBeTruthy();
+	const year = new Date(clock ?? '').getFullYear();
 	await expect(footer.locator('.foot__id')).toHaveText(
-		/^Van Sirisouk, Software Engineer\. \d{4}\.$/
+		`Van Sirisouk, Software Engineer. ${year}.`
 	);
 
 	const mail = footer.locator('a.foot__mail');

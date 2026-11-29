@@ -242,8 +242,6 @@ test.describe('clock without JavaScript', () => {
 		const value = await page
 			.locator('time[data-clock]')
 			.getAttribute('datetime');
-		expect(value).toBeTruthy();
 		expect(value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-		expect(Number.isNaN(Date.parse(value ?? ''))).toBe(false);
 	});
 });

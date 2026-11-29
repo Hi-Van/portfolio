@@ -209,6 +209,15 @@ test.describe('theme', () => {
 		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
 		await page.emulateMedia({ colorScheme: 'dark' });
+
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() => matchMedia('(prefers-color-scheme: dark)').matches
+				)
+			)
+			.toBe(true);
+
 		await settleFrames(page);
 
 		await expect(page.locator('html')).toHaveAttribute(
