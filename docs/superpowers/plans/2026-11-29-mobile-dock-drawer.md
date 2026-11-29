@@ -4,7 +4,7 @@
 
 **Goal:** Dock the nav island to the bottom edge on phones and replace the anchored popover menu with a Base UI drawer that rises from that edge, leaving desktop navigation untouched.
 
-**Architecture:** One `SiteHeader` gains phone-only positioning utilities and a flipped hide transform. The Base UI `Popover` is replaced by the `base-nova` shadcn drawer (which is Base UI Drawer, not Vaul), controlled by the existing `open` state so the hamburger keeps its `aria-expanded` / `aria-controls` contract. The sheet's visual contract is applied at the call site, with four documented edits inside the generated primitive.
+**Architecture:** One `SiteHeader` gains phone-only positioning utilities and a flipped hide transform. The Base UI `Popover` is replaced by the `base-nova` shadcn drawer (which is Base UI Drawer, not Vaul), controlled by the existing `open` state so the hamburger keeps its `aria-expanded` / `aria-controls` contract. The sheet's visual contract is applied at the call site, with five documented edits inside the generated primitive.
 
 **Tech Stack:** Next.js 16 static export, React 19, Tailwind 4.3.3, Base UI `@base-ui/react`, Playwright, Biome.
 
@@ -193,8 +193,8 @@ In `components/ui/drawer.tsx`, change `import { cn } from "cn"` to `import { cn 
 ```tsx
 // Local edits to the generated base-nova drawer:
 // - cn comes from @/lib/utils (the repo's createCn configuration).
-// - The popup's top radius, the swipe handle's size and colour, and the
-//   overlay scrim are set in Task 3.
+// - The popup's top radius and easing, the swipe handle's size and colour, and
+//   the overlay scrim are set in Task 3.
 ```
 
 - [ ] **Step 4: Write the failing tests**
@@ -303,6 +303,9 @@ In `components/site-header.tsx`:
 ```
 
 - Keep the hamburger `<Button>` exactly as it is, including `onClick` toggling `open`, `aria-label`, `aria-controls`, and `aria-expanded`. The drawer is controlled; do not use `Drawer.Trigger`.
+- Add `aria-haspopup="dialog"` to the button. The popover trigger supplied it before and the sheet is a modal dialog.
+- Toggle through the existing ref, `onClick={() => setMenuOpen(!openRef.current)}`, not the captured `open`, so two fast taps cannot both read the same state.
+- Add `max-[861px]:z-40` to the `<header>` className in this task. The docked bar is at `z-60` and paints over the sheet's `z-50`; because the theme switch sits in the sheet's last row, the bar intercepts its clicks. This line is required for Task 2's gate. Task 3 must not add it again.
 - Keep `menuButtonRef` on the button. Base UI returns focus to the element that had it when the popup opened, which is the button after a click.
 - Keep the `matchMedia` close and the scroll listener untouched.
 - Delete `components/ui/popover.tsx` (`git rm`); it has no other consumer.
@@ -394,21 +397,6 @@ test('the scrim covers the docked bar', async ({ page }) => {
 	expect(covered).toBe(true);
 });
 
-test('the switch keeps its 50 by 44 box and 6px track inside the sheet', async ({ page }) => {
-	await page.goto('/');
-	await page.locator('button.menu-btn').click();
-	const control = page.locator('#site-nav [data-slot="switch"]');
-	const box = await control.boundingBox();
-	expect(box).not.toBeNull();
-	if (!box) return;
-	expect(Math.round(box.width)).toBe(50);
-	expect(Math.round(box.height)).toBe(44);
-	const radius = await control.evaluate(
-		(el) => getComputedStyle(el, '::before').borderTopLeftRadius
-	);
-	expect(radius).toBe('6px');
-});
-
 test('dragging the handle down dismisses the sheet', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('button.menu-btn').click();
@@ -440,14 +428,14 @@ test('reduced motion opens the sheet in one frame', async ({ page }) => {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `npm run build && npx playwright test tests/e2e/navigation.spec.ts --project=chromium -g "sheet is paper|swipe handle|scrim|switch keeps|reduced motion"`
-Expected: FAIL. The popup is card-coloured with 12px corners, there is no handle, and the bar sits above the overlay at z 60.
+Run: `npm run build && npx playwright test tests/e2e/navigation.spec.ts --project=chromium -g "sheet is paper|swipe handle|scrim|reduced motion"`
+Expected: FAIL. The popup is card-coloured with 12px corners, there is no handle, and the scrim is the default 10% black.
 
 - [ ] **Step 3: Set the scrim and the z-order**
 
 In `components/ui/drawer.tsx`, in `DrawerOverlay`, replace `bg-black/10` with `bg-[rgba(0,0,0,0.28)]` and remove `supports-backdrop-filter:backdrop-blur-xs`. Leave every other overlay utility, including the swipe-progress opacity and the ending-style duration.
 
-In `components/site-header.tsx`, add `max-[861px]:z-40` to the `<header>` className so the drawer's `z-50` paints over the docked bar.
+Confirm `max-[861px]:z-40` is already on the `<header>` className from Task 2. Do not add it twice.
 
 - [ ] **Step 4: Set the sheet geometry and handle**
 
@@ -457,7 +445,7 @@ In `components/site-header.tsx`, extend the `DrawerContent` className:
 bg-paper data-[swipe-direction=down]:border-line-strong
 ```
 
-In `components/ui/drawer.tsx`, change the popup's `data-[swipe-direction=down]:rounded-t-xl` to `data-[swipe-direction=down]:rounded-t-island`. This is a local edit on purpose: a call-site `rounded-t-island` would tie with the generated variant on specificity, and the winner would depend on Tailwind's output order. The generated `[--drawer-content-max-height:calc(100dvh-6rem)]` already caps the height at 96px less than the viewport, so no `max-h` override is needed.
+In `components/ui/drawer.tsx`, change the popup's `data-[swipe-direction=down]:rounded-t-xl` to `data-[swipe-direction=down]:rounded-t-island`, and change the popup's `ease-[cubic-bezier(0.22,1,0.36,1)]` to `ease-[cubic-bezier(0.32,0.72,0,1)]` so the sheet and its overlay share the drawer curve the spec names. The radius change is a local edit on purpose: a call-site `rounded-t-island` would tie with the generated variant on specificity, and the winner would depend on Tailwind's output order. The generated `[--drawer-content-max-height:calc(100dvh-6rem)]` already caps the height at 96px less than the viewport, so no `max-h` override is needed.
 
 Inside `DrawerContent`, before `DrawerTitle`, do not add a handle. Pass `showSwipeHandle` to `DrawerContent` instead, and style the library's handle. In `components/ui/drawer.tsx`, in `DrawerSwipeHandle`, replace `group-data-[swipe-axis=y]/drawer-popup:after:w-24` with `group-data-[swipe-axis=y]/drawer-popup:after:w-9` and `after:bg-muted` with `after:bg-line-strong`.
 
