@@ -85,9 +85,13 @@ test('the docked bar fits 320px without horizontal overflow', async ({ page }) =
 
 test('the bar hides downward on a phone and upward on desktop', async ({ page }) => {
 	await page.goto('/');
+	const header = page.locator('header.top');
+
+	await page.evaluate(() => window.scrollTo(0, 20));
+	await expect(header).toHaveAttribute('data-scrolled', '');
+
 	await page.evaluate(() => window.scrollTo(0, 500));
 
-	const header = page.locator('header.top');
 	await expect(header).toHaveAttribute('data-hidden', '');
 
 	await expect
@@ -241,10 +245,20 @@ test('the sheet locks page scroll', async ({ page }) => {
 
 test('closing the sheet restores the previous scroll position', async ({ page }) => {
 	await page.goto('/');
+	const header = page.locator('header.top');
+
+	// Prove the scroll effect attached before the big scrolls. WebKit can
+	// hydrate late, and the handler's first run records the current scroll as
+	// its baseline; warming it avoids a race that is not about the sheet.
+	await page.evaluate(() => window.scrollTo(0, 20));
+	await expect(header).toHaveAttribute('data-scrolled', '');
+
 	await page.evaluate(() => window.scrollTo(0, 1400));
+	await expect(header).toHaveAttribute('data-hidden', '');
 	await page.evaluate(() => window.scrollTo(0, 1200));
+	await expect(header).not.toHaveAttribute('data-hidden', '');
+
 	const trigger = page.locator('button.menu-btn');
-	await expect(page.locator('header.top')).not.toHaveAttribute('data-hidden', '');
 	await trigger.click();
 	await page.keyboard.press('Escape');
 	await expect
@@ -401,13 +415,23 @@ test('dragging the handle down dismisses the sheet', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('button.menu-btn').click();
 
+	const popup = page.locator('[data-slot="drawer-popup"]');
+	await expect
+		.poll(() => popup.evaluate((el) => getComputedStyle(el).transform))
+		.toBe('matrix(1, 0, 0, 1, 0, 0)');
+
 	const handle = page.locator('[data-slot="drawer-swipe-handle"]');
 	const box = await handle.boundingBox();
 	if (!box) throw new Error('the swipe handle is missing');
 
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	// 170px clears Base UI's half-sheet threshold and stays inside a 390 by 844
+	// viewport. A longer drag reaches past the window edge, which cancels the
+	// pointer gesture in Firefox and snaps the sheet back.
+	const x = box.x + box.width / 2;
+	const y = box.y + box.height / 2;
+	await page.mouse.move(x, y);
 	await page.mouse.down();
-	await page.mouse.move(box.x + box.width / 2, box.y + 240, { steps: 12 });
+	await page.mouse.move(x, y + 170, { steps: 10 });
 	await page.mouse.up();
 
 	await expect(page.locator('#site-nav')).toHaveCount(0);

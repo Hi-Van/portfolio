@@ -25,6 +25,12 @@
 - Two motion curves coexist on purpose: `cubic-bezier(0.32, 0.72, 0, 1)` for the drawer, `cubic-bezier(0.23, 1, 0.32, 1)` (`--ease-strong`) for everything else. Do not unify them.
 - If an executing plan's code excerpt does not match the file, STOP and report. The plans are stamped at commit `f965418` and later phases will have moved line numbers.
 
+## Browser-pass baseline (this Windows checkout)
+
+`npm run test:browsers` is green on the CI runner (Ubuntu), not on this machine. At `f965418`, before any of this work, WebKit failed seven tests on Windows: the skip-link Tab test, both layout focus-ring tests, the controls Tab test, `the island hides scrolling down`, `keyboard focus inside the island brings it back`, and `the island stays visible when keyboard focus is inside`. Firefox passed 62.
+
+Acceptance here is therefore: **Firefox 0 failures, WebKit no failures beyond that list.** A failure outside it is a regression and stops the phase. Do not delete or skip the pre-existing tests to force a green summary; record the list instead.
+
 ## File locks
 
 | File | Phase(s) | Rule |
@@ -106,7 +112,7 @@ This is where `DESIGN.md` changes with the code. Run `npx designmd lint DESIGN.m
 
 - [ ] **Step 2.4: Execute Task 4 (docs and retirement)**
 
-This step retires `plans/001`, updates `PORTING.md` and `AGENTS.md`, and runs `npm run check` plus `npm run test:browsers`. Do not skip the browser pass here; this is the structural phase.
+This step retires `plans/001`, updates `PORTING.md` and `AGENTS.md`, and runs `npm run check` plus `npm run test:browsers`. Do not skip the browser pass here; this is the structural phase. Judge it against the browser-pass baseline above, not against a green summary.
 
 - [ ] **Step 2.5: Confirm the retirement**
 
@@ -151,7 +157,7 @@ npm run check
 npm run test:browsers
 ```
 
-Expected: both pass. This is the final code phase, so the cross-browser pass is required here even if it also ran in Phase 2.
+Expected: `check` passes; Firefox has no failures and WebKit has none beyond the baseline list in this plan. This is the final code phase, so the cross-browser pass is required here even if it also ran in Phase 2.
 
 ---
 
@@ -165,7 +171,7 @@ npm run test:browsers
 npx designmd lint DESIGN.md
 ```
 
-Expected: `check: passed`, browser projects pass, `0 errors, 0 warnings`.
+Expected: `check: passed`; Firefox has no failures and WebKit has none beyond the baseline list; `0 errors, 0 warnings`.
 
 - [ ] **Step F.2: Cohesion check by reading the diff**
 
