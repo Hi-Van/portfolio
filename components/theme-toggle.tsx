@@ -15,13 +15,15 @@ type ThemeControlProps = {
 };
 
 /**
- * The island's theme button. The prototype swaps a moon for a sun, so the
- * light state shows the static moon and the dark state the animated sun.
+ * The island's theme button shows the theme that is currently applied: the sun
+ * in light, the moon in dark. The label still names the action. Before the
+ * theme resolves the control shows the static moon so it claims no theme.
  */
 export function ThemeToggle({ theme, onToggle }: ThemeControlProps) {
 	const reduced = useReducedMotion();
 	const known = theme !== null;
 	const dark = theme === 'dark';
+	const light = theme === 'light';
 
 	return (
 		<Button
@@ -41,14 +43,14 @@ export function ThemeToggle({ theme, onToggle }: ThemeControlProps) {
 			onClick={onToggle}
 		>
 			<IconSwap
-				active={dark}
+				active={light}
 				off={<PxlKitIcon icon={Moon} size={24} decorative />}
 				on={
 					<AnimatedPxlKitIcon
 						icon={PulsingSun}
 						size={24}
 						decorative
-						playing={!reduced && dark}
+						playing={!reduced && light}
 					/>
 				}
 			/>
@@ -67,18 +69,19 @@ export function ThemeSwitch({
 }: ThemeControlProps & { id?: string }) {
 	const reduced = useReducedMotion();
 	const dark = theme === 'dark';
+	const light = theme === 'light';
 
 	return (
 		<div className="flex h-12 w-full items-center gap-2.5 border-t border-line px-3.5">
 			<IconSwap
-				active={dark}
+				active={light}
 				off={<PxlKitIcon icon={Moon} size={24} decorative />}
 				on={
 					<AnimatedPxlKitIcon
 						icon={PulsingSun}
 						size={24}
 						decorative
-						playing={!reduced && dark}
+						playing={!reduced && light}
 					/>
 				}
 			/>

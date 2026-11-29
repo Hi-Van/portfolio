@@ -23,8 +23,8 @@ test.describe('theme', () => {
 
 		const moon = toggle.locator('[data-glyph="off"]');
 		const sun = toggle.locator('[data-glyph="on"]');
-		await expect(moon).toHaveCSS('opacity', '1');
-		await expect(sun).toHaveCSS('opacity', '0');
+		await expect(moon).toHaveCSS('opacity', '0');
+		await expect(sun).toHaveCSS('opacity', '1');
 
 		await toggle.click();
 
@@ -32,8 +32,8 @@ test.describe('theme', () => {
 			'data-theme',
 			'dark'
 		);
-		await expect(sun).toHaveCSS('opacity', '1');
-		await expect(moon).toHaveCSS('opacity', '0');
+		await expect(sun).toHaveCSS('opacity', '0');
+		await expect(moon).toHaveCSS('opacity', '1');
 		await expect(toggle.locator('span[data-slot="icon"]')).toHaveCount(0);
 		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 		await expect(toggle).toHaveAttribute(
@@ -74,8 +74,8 @@ test.describe('theme', () => {
 		const control = panel.locator('[role="switch"]:visible');
 		await expect(control).toHaveCount(1);
 		await expect(control).toHaveAttribute('aria-checked', 'false');
-		await expect(moon).toHaveCSS('opacity', '1');
-		await expect(sun).toHaveCSS('opacity', '0');
+		await expect(moon).toHaveCSS('opacity', '0');
+		await expect(sun).toHaveCSS('opacity', '1');
 
 		await control.click();
 
@@ -84,8 +84,8 @@ test.describe('theme', () => {
 			'dark'
 		);
 		await expect(control).toHaveAttribute('aria-checked', 'true');
-		await expect(sun).toHaveCSS('opacity', '1');
-		await expect(moon).toHaveCSS('opacity', '0');
+		await expect(sun).toHaveCSS('opacity', '0');
+		await expect(moon).toHaveCSS('opacity', '1');
 
 		const stored = await page.evaluate(() =>
 			localStorage.getItem('vs-theme')

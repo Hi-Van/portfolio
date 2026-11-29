@@ -264,12 +264,14 @@ contract; this section records where the framework rebuild had a choice to make 
   readers without JavaScript, the island button has no `aria-pressed`, its accessible name is "Toggle
   color theme", and it shows the static moon; the phone switch renders unchecked. The island reports
   `aria-pressed` and names the target theme only after resolution. The icon is decorative, so showing
-  the moon in the neutral state is acceptable.
+  the moon in the neutral state is acceptable. Once resolved, the icon shows the current theme, the sun
+  in light and the moon in dark, while the label still names the action.
 - **Reduced motion is a CSS block, not only a hook.** `app/globals.css` keeps the prototype's
   `prefers-reduced-motion: reduce` block, which collapses animation and transition durations and disables
-  smooth scrolling. The theme control and the stack section call `useReducedMotion` and pass
-  `playing={!reduced}` to `AnimatedPxlKitIcon`, so the gear and sun hold their first frame. The CSS
-  block is what covers transitions and any animation the hook does not own, so keep both paths.
+  smooth scrolling. The theme control and the stack section call `useReducedMotion`. The theme icon
+  passes `playing={!reduced && theme === 'light'}`, so the sun plays only while it is the visible glyph,
+  and the stack section passes `playing={!reduced}`. Under reduced motion each holds its first frame.
+  The CSS block is what covers transitions and any animation the hook does not own, so keep both paths.
 - **The clock and the footer year are build-time values.** The hero clock's first reading is computed in
   the server render (`formatNow(new Date())`) and passed into `Clock` as `initial`; the client updates it
   every 15 seconds. Without JavaScript that reading stays, so a stale export shows a stale time. The

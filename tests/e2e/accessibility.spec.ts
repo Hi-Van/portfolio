@@ -211,8 +211,8 @@ test('reduced motion: the animated icon holds its first frame and durations coll
 	page,
 }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	// Dark mode renders both animated wrappers: the stack gear and the sun.
-	await openWithTheme(page, 'dark', 1440, HEIGHT);
+	// Light mode renders both animated wrappers: the stack gear and the visible sun.
+	await openWithTheme(page, 'light', 1440, HEIGHT);
 
 	const wrappers = page.locator('div:has(> img)');
 
