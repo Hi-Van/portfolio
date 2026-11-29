@@ -10,7 +10,8 @@ const nextConfig: NextConfig = {
 				// Turbopack 16.4.6 ignores `adjustFontFallback: false` and warns
 				// that Geist Pixel has no fallback metrics, though it still skips
 				// the fallback. Drop the spurious warning; webpack honours the option.
-				// The issue carries no file path, so an empty path is what matches it.
+				// Turbopack 16.4.6 reports this issue with an empty path, so the
+				// matcher is the empty string.
 				path: /^$/,
 				title: 'Failed to find font override values for font `Geist Pixel`',
 			},
