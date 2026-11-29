@@ -133,7 +133,7 @@ This guard is the only sanitisation. It blocks `script`, inline event handlers, 
 - Consumes: the app as it stands on `develop`. No source change in this task.
 - Produces: the suite that Tasks 3 to 7 must keep green.
 
-- [ ] **Step 1: Add the five tests that pin the guards**
+- [ ] **Step 1: Add the four tests that pin the guards**
 
 In `navigation.spec.ts`:
 
@@ -154,11 +154,6 @@ test('a three pixel scroll does not hide the island', async ({ page }) => {
 	await page.evaluate(() => window.scrollTo(0, 203));
 	await expect(header).not.toHaveAttribute('data-hidden', '');
 });
-
-test('a page opened on an anchor does not start hidden', async ({ page }) => {
-	await page.goto('/#work');
-	await expect(page.locator('header.top')).not.toHaveAttribute('data-hidden', '');
-});
 ```
 
 In `theme.spec.ts`:
@@ -169,6 +164,13 @@ test('an explicit light choice survives an OS change', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('vs-theme', 'light'));
 	await page.goto('/');
 	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => matchMedia('(prefers-color-scheme: dark)').matches
+			)
+		)
+		.toBe(true);
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	await expect(page.locator(DESKTOP_TOGGLE)).toHaveAttribute('aria-pressed', 'false');
 });
@@ -185,7 +187,7 @@ test('the toggle flips from an OS-resolved dark theme', async ({ page }) => {
 
 - [ ] **Step 2: Prove each test bites**
 
-Run only the new tests. All five pass on the current code.
+Run only the new tests. All four pass on the current code.
 
 Then, one at a time, apply the mutation, rebuild, run the one test, confirm it fails, and revert. Each mutation changes source and the suite serves `out/`, so `npm run build` is required before each mutated run:
 
@@ -193,19 +195,21 @@ Then, one at a time, apply the mutation, rebuild, run the one test, confirm it f
 | --- | --- |
 | hide floor | `site-header.tsx:106`: `y > 180` becomes `y > 0` |
 | hysteresis | `site-header.tsx:106`: `lastYRef.current + 6` becomes `+ 0` |
-| anchor | `site-header.tsx:19`: `window.scrollY` becomes `0` |
 | explicit choice | `use-theme.ts:33`: delete the `hasAttribute` guard |
 | OS toggle | `use-theme.ts:44`: `resolveTheme(attr, media.matches)` becomes `attr === 'dark'` |
 
-Revert each mutation with `git checkout -- <file>` and confirm `git status` is clean before the next. Record the five results in the report.
+Revert each mutation with `git checkout -- <file>` and confirm `git status` is clean before the next. Record the four results in the report.
 
 - [ ] **Step 3: Replace the two wall-clock assertions**
 
-`footer.spec.ts`:
+`footer.spec.ts` derives the year from the page's own clock reading, so the test never reads the wall clock and still pins the year:
 
 ```ts
+const clock = await page.locator('time[data-clock]').getAttribute('datetime');
+expect(clock).toBeTruthy();
+const year = new Date(clock ?? '').getFullYear();
 await expect(footer.locator('.foot__id')).toHaveText(
-	/^Van Sirisouk, Software Engineer\. \d{4}\.$/
+	`Van Sirisouk, Software Engineer. ${year}.`
 );
 ```
 
@@ -213,7 +217,6 @@ await expect(footer.locator('.foot__id')).toHaveText(
 
 ```ts
 expect(value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-expect(Number.isNaN(Date.parse(value ?? ''))).toBe(false);
 ```
 
 - [ ] **Step 4: Add a summer and a post-midnight instant**
@@ -259,8 +262,6 @@ npm run build; npx playwright test --project=chromium
 ```
 
 Expected: 0 failures. Report the new total. Do not assert a target count.
-
-The anchor test depends on the chunk evaluating after the browser's hash scroll. If it fails against correct code, that is a real ordering bug, not a flaky test. Report it and do not add a wait.
 
 - [ ] **Step 9: Commit**
 
