@@ -3,6 +3,7 @@
 import { Close, Menu } from 'pixelarticons/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PIXEL_ICON_PROPS } from '@/components/icons';
+import { IconSwap } from '@/components/icons/icon-swap';
 import { NavMark } from '@/components/icons/nav-mark';
 import { ThemeSwitch, ThemeToggle } from '@/components/theme-toggle';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -200,11 +201,11 @@ export function SiteHeader() {
 						aria-haspopup="dialog"
 						onClick={() => setMenuOpen(!openRef.current)}
 					>
-						{open ? (
-							<Close {...PIXEL_ICON_PROPS} />
-						) : (
-							<Menu {...PIXEL_ICON_PROPS} />
-						)}
+						<IconSwap
+							active={open}
+							off={<Menu {...PIXEL_ICON_PROPS} />}
+							on={<Close {...PIXEL_ICON_PROPS} />}
+						/>
 					</Button>
 
 					<Drawer

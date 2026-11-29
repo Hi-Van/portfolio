@@ -74,6 +74,7 @@
 
 	--spacing-pad: var(--pad);
 	--spacing-section: var(--section);
+	--ease-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 :root {

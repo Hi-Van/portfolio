@@ -2,6 +2,7 @@
 
 import { AnimatedPxlKitIcon, PxlKitIcon } from '@pxlkit/core';
 import { Moon, PulsingSun } from '@pxlkit/weather';
+import { IconSwap } from '@/components/icons/icon-swap';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -39,16 +40,18 @@ export function ThemeToggle({ theme, onToggle }: ThemeControlProps) {
 			data-theme-toggle=""
 			onClick={onToggle}
 		>
-			{dark ? (
-				<AnimatedPxlKitIcon
-					icon={PulsingSun}
-					size={24}
-					decorative
-					playing={!reduced}
-				/>
-			) : (
-				<PxlKitIcon icon={Moon} size={24} decorative />
-			)}
+			<IconSwap
+				active={dark}
+				off={<PxlKitIcon icon={Moon} size={24} decorative />}
+				on={
+					<AnimatedPxlKitIcon
+						icon={PulsingSun}
+						size={24}
+						decorative
+						playing={!reduced && dark}
+					/>
+				}
+			/>
 		</Button>
 	);
 }
@@ -67,16 +70,18 @@ export function ThemeSwitch({
 
 	return (
 		<div className="flex h-12 w-full items-center gap-2.5 border-t border-line px-3.5">
-			{dark ? (
-				<AnimatedPxlKitIcon
-					icon={PulsingSun}
-					size={24}
-					decorative
-					playing={!reduced}
-				/>
-			) : (
-				<PxlKitIcon icon={Moon} size={24} decorative />
-			)}
+			<IconSwap
+				active={dark}
+				off={<PxlKitIcon icon={Moon} size={24} decorative />}
+				on={
+					<AnimatedPxlKitIcon
+						icon={PulsingSun}
+						size={24}
+						decorative
+						playing={!reduced && dark}
+					/>
+				}
+			/>
 			<Label
 				htmlFor={id}
 				className="flex-1 text-nav font-medium text-ink"
