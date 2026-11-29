@@ -125,7 +125,6 @@ test.describe('sections', () => {
 	test('the hero email link and the footer mail link share one address', async ({
 		page,
 	}) => {
-		await page.goto('/');
 		const hero = await page
 			.getByRole('link', { name: 'Email' })
 			.getAttribute('href');

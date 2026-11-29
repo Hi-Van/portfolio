@@ -119,9 +119,9 @@ suite and the request assertions assume the root deployment.
 3. `tsc --noEmit`
 4. `node scripts/check-tokens.mjs`: the six light role colours in `DESIGN.md` and `app/globals.css`
    match, and the two dark ramps agree
-5. `node scripts/check-artifacts.mjs`: the generated art has no symbol sprite or remote reference,
-   only package icons are imported, the favicon exists, and the built document has the expected
-   metadata and inline theme script
+5. `node scripts/check-artifacts.mjs`: the generated art has no symbol sprite, remote reference, or
+   executable markup, only package icons are imported, the favicon exists, and the built document has
+   the expected metadata and inline theme script
 6. `playwright test --project=chromium`
 
 `lint:design` runs the `designmd` binary installed from `@google/design.md` 0.4.0, so it needs no
@@ -139,12 +139,13 @@ shared by every run in a checkout, so do not start a second build or test suite 
 
 ### Accepted viewports
 
-The page must not overflow horizontally, in light or dark, at:
+The page must not overflow horizontally at:
 
 `1440, 1280, 1080, 900, 861, 860, 700, 600, 520, 430, 390, 375, 360, 320`
 
-The layout spec sweeps that list and asserts
+The layout spec sweeps that list in the default theme and asserts
 `document.documentElement.scrollWidth > document.documentElement.clientWidth` is false at each width.
+The dark ramp changes colour only.
 
 ## Rules the build holds
 

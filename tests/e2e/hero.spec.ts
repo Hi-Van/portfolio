@@ -233,7 +233,7 @@ test.describe('clock', () => {
 test.describe('clock without JavaScript', () => {
 	test.use({ javaScriptEnabled: false });
 
-	test('renders a fresh New York reading', async ({ page }) => {
+	test('renders a New York reading at build time', async ({ page }) => {
 		await page.goto('/');
 
 		await expect(page.locator('#hero-title')).toHaveText(

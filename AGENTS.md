@@ -48,11 +48,11 @@ runtime. This checkout is on `develop`; `master` is a different application with
 | `components/use-theme.ts` | theme state, storage, OS listener |
 | `components/skip-link.tsx` | first focusable element, targets `main#main` |
 | `components/ui/` | shadcn on Base UI: `button`, `label`, `drawer`, `switch` |
-| `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim; only `Drawer`, `DrawerContent`, and `DrawerTitle` are exported, and the other generated parts are deleted |
+| `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim; only `Drawer`, `DrawerContent`, and `DrawerTitle` are exported, the unused generated parts are deleted, and `DrawerPortal`, `DrawerOverlay`, and `DrawerSwipeHandle` stay internal |
 | `components/icons/` | base icon shell, generated nav mark and footer scene, and the library glyphs imported at their call sites |
 | `components/primitives/` | section head and shell |
 | `content/` | `site`, `about`, `stack`, and `work`: repeated structured copy, section notes, and labels |
-| `docs/superpowers/plans/` | the plans: one dated implementation plan per change; the specs they implement live under `docs/superpowers/specs/` |
+| `docs/superpowers/plans/` | the plans: one dated implementation plan per change; the specs, where one was saved, live under `docs/superpowers/specs/` |
 | `hooks/use-reduced-motion.ts` | media-query hook used by the animated icon |
 | `lib/` | `utils.ts` (`cn`), `theme.ts`, `clock.ts` |
 | `plans/` | the animation plan store: four self-contained motion plans, kept as a record rather than as live specs |
@@ -192,6 +192,11 @@ will not find it. Escape closes it and returns focus to the hamburger, a row cli
 page scroll is locked while it is open. The header is `aria-hidden` and inert under the modal, and the
 island must not hide while it is open, for one second after a nav click, or while focus is inside the
 header.
+
+**The hash-load hide is an open product issue.** A page opened with a fragment can evaluate the header
+chunk while the scroll is still 0, and the fragment scroll then reads as a downward scroll. The anchor
+test and the load re-baseline that would have covered it were removed because neither could be verified,
+so nothing guards it today. That is an open product issue, not a test gap.
 
 **`DESIGN.md` drifts silently.** The design linter cannot see `app/globals.css`. `scripts/check-tokens.mjs`
 is the only thing that catches a colour changed in one place and not the other, and `lint:design` catches
