@@ -62,8 +62,15 @@ test.describe('navigation', () => {
 		page,
 	}) => {
 		await page.goto('/');
-		await page.evaluate(() => window.scrollTo(0, 1400));
 		const header = page.locator('header.top');
+
+		// Warm the scroll listener. The mount effect attaches after load, and a
+		// first scroll that lands before it becomes the baseline instead of a
+		// hide, which is the race WebKit loses.
+		await page.evaluate(() => window.scrollTo(0, 20));
+		await expect(header).toHaveAttribute('data-scrolled', '');
+
+		await page.evaluate(() => window.scrollTo(0, 1400));
 		await expect(header).toHaveAttribute('data-hidden', '');
 		await page.evaluate(() => window.scrollTo(0, 1200));
 		const trigger = page.locator('button.menu-btn');
@@ -305,9 +312,14 @@ test('the bar hides downward on a phone and upward on desktop', async ({
 	page,
 }) => {
 	await page.goto('/');
-	await page.evaluate(() => window.scrollTo(0, 500));
-
 	const header = page.locator('header.top');
+
+	// Warm the scroll listener so the effect is known to be attached; WebKit can
+	// otherwise treat the first scroll as the baseline.
+	await page.evaluate(() => window.scrollTo(0, 20));
+	await expect(header).toHaveAttribute('data-scrolled', '');
+
+	await page.evaluate(() => window.scrollTo(0, 500));
 	await expect(header).toHaveAttribute('data-hidden', '');
 
 	await expect
@@ -412,13 +424,24 @@ test('dragging the handle down dismisses the sheet', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('button.menu-btn').click();
 
+	// Let the 450ms entry settle; grabbing the handle mid-entry is flaky.
+	const popup = page.locator('[data-slot="drawer-popup"]');
+	await expect
+		.poll(() => popup.evaluate((el) => getComputedStyle(el).transform))
+		.toBe('matrix(1, 0, 0, 1, 0, 0)');
+
 	const handle = page.locator('[data-slot="drawer-swipe-handle"]');
 	const box = await handle.boundingBox();
 	if (!box) throw new Error('the swipe handle is missing');
 
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	// 170px keeps the release inside the viewport. A longer drag crosses the
+	// bottom edge, where Firefox cancels the pointer gesture and the sheet
+	// snaps back, so do not widen this.
+	const centreX = box.x + box.width / 2;
+	const centreY = box.y + box.height / 2;
+	await page.mouse.move(centreX, centreY);
 	await page.mouse.down();
-	await page.mouse.move(box.x + box.width / 2, box.y + 240, { steps: 12 });
+	await page.mouse.move(centreX, centreY + 170, { steps: 10 });
 	await page.mouse.up();
 
 	await expect(page.locator('#site-nav')).toHaveCount(0);
