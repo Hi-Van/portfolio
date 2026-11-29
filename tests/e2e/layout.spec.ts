@@ -184,12 +184,11 @@ test('radii: controls 8, chip 7, island 10, switch track 6', async ({
 	await page.locator('button.menu-btn').click();
 	await expect(page.locator('#site-nav')).toBeVisible();
 
-	// The phone menu surface is the sheet popup now, not the nav it contains.
-	// Task 3 sets its top corners to the 10px island radius; until then this
-	// follows the generated primitive.
+	// The phone menu surface is the sheet popup, not the nav it contains; its
+	// top corners are the 10px island radius and its bottom corners are square.
 	expect(await radii(page, '[data-slot="drawer-popup"]')).toEqual([
-		'12px',
-		'12px',
+		'10px',
+		'10px',
 		'0px',
 		'0px',
 	]);

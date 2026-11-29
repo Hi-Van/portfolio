@@ -207,13 +207,17 @@ export function SiteHeader() {
 						)}
 					</Button>
 
-					<Drawer open={open} onOpenChange={setMenuOpen}>
-						<DrawerContent className="bg-paper">
+					<Drawer
+						open={open}
+						onOpenChange={setMenuOpen}
+						showSwipeHandle
+					>
+						<DrawerContent className="bg-paper data-[swipe-direction=down]:border-line-strong">
 							<DrawerTitle className="sr-only">Site</DrawerTitle>
 							<nav
 								id="site-nav"
 								aria-label="Site"
-								className="nav flex flex-col"
+								className="nav flex flex-col px-3 pt-1 pb-[calc(12px_+_env(safe-area-inset-bottom))]"
 							>
 								{SITE.nav.map((item) => (
 									<a

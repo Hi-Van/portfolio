@@ -332,3 +332,106 @@ test('the bar hides downward on a phone and upward on desktop', async ({
 		)
 		.toBeLessThan(0);
 });
+
+test('the sheet is paper with a 10px top radius and a hairline', async ({
+	page,
+}) => {
+	await page.goto('/');
+	await page.locator('button.menu-btn').click();
+
+	const styles = await page
+		.locator('[data-slot="drawer-popup"]')
+		.evaluate((el) => {
+			const computed = getComputedStyle(el);
+			return {
+				background: computed.backgroundColor,
+				topLeft: computed.borderTopLeftRadius,
+				bottomLeft: computed.borderBottomLeftRadius,
+				topBorder: computed.borderTopWidth,
+			};
+		});
+	const paper = await page.evaluate(
+		() => getComputedStyle(document.body).backgroundColor
+	);
+
+	expect(styles.background).toBe(paper);
+	expect(styles.topLeft).toBe('10px');
+	expect(styles.bottomLeft).toBe('0px');
+	expect(styles.topBorder).toBe('1px');
+});
+
+test('the swipe handle is 36 by 4 in line-strong', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('button.menu-btn').click();
+
+	const handle = page.locator('[data-slot="drawer-swipe-handle"]');
+	await expect(handle).toBeVisible();
+	const bar = await handle.evaluate((el) => {
+		const after = getComputedStyle(el, '::after');
+		return {
+			width: after.width,
+			height: after.height,
+			background: after.backgroundColor,
+		};
+	});
+	expect(bar.width).toBe('36px');
+	expect(bar.height).toBe('4px');
+	expect(bar.background).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('the scrim covers the docked bar', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('button.menu-btn').click();
+
+	// The sheet starts translated below the viewport, where the hit test lands
+	// on the drawer viewport rather than the sheet. Measure once it has settled.
+	const popup = page.locator('[data-slot="drawer-popup"]');
+	await expect
+		.poll(() => popup.evaluate((el) => getComputedStyle(el).transform))
+		.toBe('matrix(1, 0, 0, 1, 0, 0)');
+
+	const covered = await page.evaluate(() => {
+		const bar = document.querySelector('.bar');
+		if (!(bar instanceof Element)) throw new Error('bar missing');
+		const rect = bar.getBoundingClientRect();
+		const hit = document.elementFromPoint(
+			rect.left + rect.width / 2,
+			rect.top + rect.height / 2
+		);
+		return (
+			hit?.closest(
+				'[data-slot="drawer-overlay"], [data-slot="drawer-popup"]'
+			) !== null
+		);
+	});
+
+	expect(covered).toBe(true);
+});
+
+test('dragging the handle down dismisses the sheet', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('button.menu-btn').click();
+
+	const handle = page.locator('[data-slot="drawer-swipe-handle"]');
+	const box = await handle.boundingBox();
+	if (!box) throw new Error('the swipe handle is missing');
+
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2, box.y + 240, { steps: 12 });
+	await page.mouse.up();
+
+	await expect(page.locator('#site-nav')).toHaveCount(0);
+});
+
+test('reduced motion opens the sheet in one frame', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/');
+	await page.locator('button.menu-btn').click();
+	const durations = await page
+		.locator('[data-slot="drawer-popup"]')
+		.evaluate((el) => getComputedStyle(el).transitionDuration);
+	for (const part of durations.split(',')) {
+		expect(Number.parseFloat(part)).toBeLessThan(0.001);
+	}
+});

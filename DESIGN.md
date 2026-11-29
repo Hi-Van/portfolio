@@ -97,6 +97,11 @@ components:
     height: 44px
     padding: "0 14px"
     typography: "{typography.nav}"
+  menu-sheet:
+    backgroundColor: "{colors.neutral}"
+    textColor: "{colors.primary}"
+    rounded: "{rounded.island}"
+    padding: "8px 12px 12px"
   button-outline:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.primary}"
@@ -210,7 +215,8 @@ the skip link, and it survives at 320.
 
 One surface is elevated: the nav island. It floats over the page with a translucent fill (paper at 28.5%), an
 8px backdrop blur, a 1px hairline, and a two-layer shadow that grows when the page scrolls. Everything else sits
-flat on the paper.
+flat on the paper. On phones the island is docked, and the sheet is the one surface that covers it, separated
+by a flat scrim rather than a shadow.
 
 Depth inside the footer scene and inside the swords mark comes from silhouette and tone, never from a drop
 shadow on a shape. An outline applied per step was tried on the hills and read as horizontal stripes.
@@ -234,6 +240,10 @@ Rounded rectangles, never pills. Radius is a three-step scale plus the surface:
 
 `nav-island` is the only fixed element. 60px tall on desktop, 56px on phones, hairline edge, and a blur that the
 background can be seen through but not read through.
+
+On phones the island docks to the bottom edge with the same fill, hairline, and blur, clearing the
+home indicator. The phone menu is a bottom sheet: paper fill, 10px top corners, a `line-strong`
+hairline on its top edge, a 36 by 4 handle, no shadow, and a black 28% scrim that covers the dock.
 
 `nav-link` and `nav-link-active` share geometry. The active row takes the same 8px radius and a surface fill
 rather than a colour change, so navigation state never competes with the indigo that means a measurement.
