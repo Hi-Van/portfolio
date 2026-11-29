@@ -35,28 +35,29 @@
 
 ## Execution model
 
-The controller runs these steps once, then once per task.
+One stacked branch per task, one PR per task. The controller runs these steps once, then once per task.
 
-**Once, before Task 1**
+**Once, before the first branch**
 
-- Work in the current checkout on `develop`. The human partner's standing instruction is no feature branches and no PRs. This deviates from the skill's worktree default; record it as a ruling and keep the gate.
+- `develop` at `e89cbb9` is the base of the stack. Tasks 1 and 2 already landed. They live on `ponytail/1-2` with the plan commit, and `develop` was reset to `e89cbb9`.
 - Create the ledger at `C:\Users\vansi\AppData\Local\Temp\opencode\sdd-ponytail-fixes\progress.md`. Its first line is `# SDD ledger - plan: docs/superpowers/plans/2026-11-29-ponytail-fixes.md`. The repo does not ignore `.superpowers/` and later tasks use `git add -A`, so the workspace lives outside the tree.
 - Record the plan has no reachable spec file. Rulings made from the audit text are provisional.
 - Run the preflight conflict scan from `references/preflight.md` and write its table into the ledger.
 
 **Per task**
 
-1. Record `BASE` with `git rev-parse HEAD`.
-2. Write the task's brief to `C:\Users\vansi\AppData\Local\Temp\opencode\sdd-ponytail-fixes\task-N-brief.md`. The brief is the task's text verbatim, nothing else. On Windows without bash, use the read tool and write the file; the skill's bash scripts are optional.
-3. Dispatch one implementer with `agent: "general"`. Do not set a model: this harness forbids it unless the human partner names one, and the child inherits the session model. Record that as a ruling. The prompt contains: one line on where the task fits, the brief path, the interfaces from earlier tasks, any ambiguity you resolved, the report path, and the no-subagents contract. Never paste prior task summaries.
+1. Branch from the previous task's branch: `git checkout -b ponytail/N-name <parent>`. Record `BASE` with `git rev-parse HEAD`.
+2. Write the task's brief to `C:\Users\vansi\AppData\Local\Temp\opencode\sdd-ponytail-fixes\task-N-brief.md`. The brief is the task's text verbatim, nothing else.
+3. Dispatch one implementer with `agent: "general"`. Do not set a model: this harness forbids it unless the human partner names one. The prompt contains: one line on where the task fits, the brief path, the interfaces from earlier tasks, any ambiguity you resolved, the report path, the no-subagents contract, and the instruction to invoke `typescript-best-practices` and `deslop` with the skill tool before editing. For `deslop`, the diff base is the parent branch, not `main`. Never paste prior task summaries.
 4. The implementer writes `C:\Users\vansi\AppData\Local\Temp\opencode\sdd-ponytail-fixes\task-N-report.md` and returns status, commits, a one-line test summary, and concerns.
-5. On `DONE`, build the review package from `BASE..HEAD` and dispatch one task reviewer. It must return both verdicts: spec compliance and quality.
+5. On `DONE`, build the review package from `BASE..HEAD` and dispatch one task reviewer. It must return both verdicts: spec compliance and quality. Tell it to invoke `typescript-best-practices` and `deslop` before reviewing.
 6. On Critical or Important findings, read `references/fix-loop.md` and run the loop. Resume the implementer, not yourself.
-7. Append `Task N: complete (commits base7..head7, review clean)` and move on.
+7. On a clean review, push the branch and open a PR whose base is the parent branch. `gh` is at `C:\Program Files\GitHub CLI\gh.exe`; prepend `C:\Program Files\Git\cmd` to `$env:Path` first, or `gh` cannot find git. Do not merge.
+8. Append `Task N: complete (commits base7..head7, review clean)` and move on.
 
 **Once, after Task 8**
 
-Run the final whole-branch review on the most capable model, then `superpowers:finishing-a-development-branch`. Do not push; push is the human partner's decision.
+Run the final whole-branch review on the most capable model. Report the stack and the PR URLs. Do not merge and do not push `develop`.
 
 ---
 
