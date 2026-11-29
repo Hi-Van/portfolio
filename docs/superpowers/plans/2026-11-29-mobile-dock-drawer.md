@@ -331,7 +331,7 @@ git commit -m "feat: open the phone menu in a bottom drawer"
 - Modify: `components/ui/drawer.tsx` (overlay scrim)
 - Modify: `components/site-header.tsx` (sheet geometry, handle, z-order)
 - Modify: `DESIGN.md`
-- Test: `tests/e2e/navigation.spec.ts`
+- Test: `tests/e2e/navigation.spec.ts`, `tests/e2e/layout.spec.ts`
 
 **Interfaces:**
 - Consumes: `data-slot="drawer-popup"` and `data-slot="drawer-overlay"` from Task 2.
@@ -453,6 +453,8 @@ Do not render a custom handle inside `DrawerContent`. The library starts pointer
 
 Add `px-3 pt-1 pb-[calc(12px_+_env(safe-area-inset-bottom))]` to the `nav#site-nav` className so rows clear the home indicator and the sheet's edges.
 
+Update the radii test in `tests/e2e/layout.spec.ts`. It currently measures `[data-slot="drawer-popup"]` and expects `12px, 12px, 0px, 0px`; the radius edit above makes the top corners 10px, so the expectation becomes `10px, 10px, 0px, 0px`. Do not revert it to `#site-nav`; the popup owns the geometry.
+
 - [ ] **Step 5: Record the contract in `DESIGN.md`**
 
 Add to the `components:` front matter, after `nav-link-active`:
@@ -476,7 +478,7 @@ sheet is the one surface that covers it, separated by a flat scrim rather than a
 
 - [ ] **Step 6: Run the tests and the design lint**
 
-Run: `npm run build && npx playwright test tests/e2e/navigation.spec.ts --project=chromium`
+Run: `npm run build && npx playwright test tests/e2e/navigation.spec.ts tests/e2e/layout.spec.ts --project=chromium`
 Expected: PASS.
 
 Run: `npx designmd lint DESIGN.md`
@@ -485,7 +487,7 @@ Expected: `0 errors, 0 warnings`.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add components/ui/drawer.tsx components/site-header.tsx DESIGN.md tests/e2e/navigation.spec.ts
+git add components/ui/drawer.tsx components/site-header.tsx DESIGN.md tests/e2e/navigation.spec.ts tests/e2e/layout.spec.ts
 git commit -m "style: give the bottom sheet its paper, radius, handle, and scrim"
 ```
 
