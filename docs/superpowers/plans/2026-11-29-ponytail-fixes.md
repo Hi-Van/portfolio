@@ -275,14 +275,14 @@ git commit -m "test: drop wall-clock and tautological assertions, cover the scro
 
 **Files:**
 - Create: `components/site-menu.tsx`
-- Modify: `components/site-header.tsx:45,106-108,151-241`
-- Modify: `tests/e2e/navigation.spec.ts` (one new test)
+- Modify: `components/site-header.tsx:19,45,106-108,151-241`
+- Modify: `tests/e2e/navigation.spec.ts` (two new tests)
 
 **Interfaces:**
 - Consumes: `Drawer`, `DrawerContent`, `DrawerTitle` from `@/components/ui/drawer`; `ThemeSwitch` from `@/components/theme-toggle`; `SITE` from `@/content/site`.
 - Produces: `SiteMenu({ open, onOpenChange, theme, onToggle, onNavigate })`, default export for `next/dynamic`. `onNavigate` is the existing `onNavLinkClick`, which stays in `site-header.tsx` because it writes `pinnedUntilRef`.
 
-- [ ] **Step 1: Write the failing nav-size test**
+- [ ] **Step 1: Write the two failing tests**
 
 In `navigation.spec.ts`:
 
@@ -296,20 +296,49 @@ test('the desktop nav links use the 15px nav size', async ({ page }) => {
 		.evaluate((el) => getComputedStyle(el).fontSize);
 	expect(size).toBe('15px');
 });
+
+test('a page opened on an anchor does not start hidden', async ({ page }) => {
+	await page.goto('/#work');
+	await expect(page.locator('header.top')).not.toHaveAttribute('data-hidden', '');
+});
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [ ] **Step 2: Run them and watch them fail**
 
-Run: `npx playwright test tests/e2e/navigation.spec.ts -g "desktop nav links" --project=chromium`
-Expected: FAIL, `13px` instead of `15px`.
+The nav-size test fails deterministically: `13px` instead of `15px`.
 
-- [ ] **Step 3: Remove the one-off size**
+The anchor test fails intermittently, because the fragment scroll can land after the chunk evaluates. Run it hard enough to see the bug:
+
+```powershell
+npx playwright test tests/e2e/navigation.spec.ts -g "opened on an anchor" --project=chromium --repeat-each=4 --workers=6
+```
+
+Expected: at least one failure. If all four pass, run it again and record the result either way. A green run here is evidence of the race, not of correct behaviour.
+
+- [ ] **Step 3: Apply both fixes**
 
 Delete `'text-small'` from the desktop nav `cn(...)` at line 181.
 
-- [ ] **Step 4: Run the test and watch it pass**
+In the header effect in `site-header.tsx`, after the baseline is set, re-baseline at load:
 
-Run the same command. Expected: PASS.
+```ts
+// A page opened on an anchor can finish its fragment scroll after this module
+// evaluates, so the module-scope baseline is sometimes 0 and the jump looks
+// like a reader scrolling down. Re-baseline at load and clear that hide.
+const rebaseline = () => {
+	lastYRef.current = window.scrollY;
+	header.removeAttribute('data-hidden');
+};
+
+if (document.readyState === 'complete') rebaseline();
+else window.addEventListener('load', rebaseline, { once: true });
+```
+
+Remove the listener in the effect cleanup with `window.removeEventListener('load', rebaseline)`.
+
+- [ ] **Step 4: Run both tests and watch them pass**
+
+The nav-size test passes. Run the anchor test again with `--repeat-each=4 --workers=6`. Expected: 4 of 4 pass.
 
 - [ ] **Step 5: Move the sheet into `components/site-menu.tsx`**
 
@@ -352,7 +381,7 @@ Expected: `drawer split`.
 
 ```bash
 git add components/site-header.tsx components/site-menu.tsx tests/e2e/navigation.spec.ts
-git commit -m "perf: load the menu sheet on first open"
+git commit -m "fix: keep the island up on an anchor load and split the menu"
 ```
 
 Stop condition: if the navigation or axe tests fail twice after a genuine fix attempt, revert to the static import, keep the nav-size and dead-code changes, and report the measured chunk size.
