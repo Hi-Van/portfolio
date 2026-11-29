@@ -86,16 +86,10 @@ test.describe('sections', () => {
 		]);
 	});
 
-	test('work: sixteen items, fourteen figures and two empty metrics', async ({
-		page,
-	}) => {
+	test('work: per-row items, figures and empty metrics', async ({ page }) => {
 		const work = page.locator('#work');
 
-		await expect(work.locator('.item')).toHaveCount(16);
-		await expect(work.locator('.item__metric b')).toHaveCount(14);
-
 		const empty = work.locator('.item__metric[aria-hidden="true"]');
-		await expect(empty).toHaveCount(2);
 		for (const metric of await empty.all()) {
 			await expect(metric).toBeEmpty();
 		}

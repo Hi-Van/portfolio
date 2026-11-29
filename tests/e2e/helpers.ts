@@ -13,8 +13,6 @@ export const THEMES = ['light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
 
 export type Box = {
-	selector: string;
-	display: string;
 	width: number;
 	height: number;
 	x: number;
@@ -62,7 +60,7 @@ export async function visibleBoxes(
 	page: Page,
 	selector: string
 ): Promise<Box[]> {
-	return page.locator(selector).evaluateAll((nodes, sel) => {
+	return page.locator(selector).evaluateAll((nodes) => {
 		const boxes: Box[] = [];
 
 		for (const node of nodes) {
@@ -79,8 +77,6 @@ export async function visibleBoxes(
 			}
 
 			boxes.push({
-				selector: sel,
-				display: style.display,
 				width: rect.width,
 				height: rect.height,
 				x: rect.x,
@@ -89,7 +85,21 @@ export async function visibleBoxes(
 		}
 
 		return boxes;
-	}, selector);
+	});
+}
+
+/**
+ * Wait for two animation frames. Scroll handlers and media-query listeners run
+ * in the rendering steps, so an assertion polled in the same task reads the
+ * attribute from before the handler and can pass without it ever running.
+ */
+export async function settleFrames(page: Page): Promise<void> {
+	await page.evaluate(
+		() =>
+			new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(resolve))
+			)
+	);
 }
 
 export type FocusRing = {

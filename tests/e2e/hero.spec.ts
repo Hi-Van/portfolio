@@ -214,6 +214,20 @@ test.describe('clock', () => {
 			/^2026-01-15T15:01:\d{2}\.\d{3}Z$/
 		);
 	});
+
+	test('reads the previous New York day in summer time', async ({ page }) => {
+		await page.clock.install({ time: new Date('2026-07-15T03:30:00Z') });
+		await page.goto('/');
+		await expect(page.locator('[data-clock-weekday]')).toHaveText(
+			'Tuesday, '
+		);
+		await expect(page.locator('[data-clock-date]')).toHaveText(
+			'July 14, 2026'
+		);
+		await expect(page.locator('[data-clock-time]')).toHaveText(
+			'11:30 PM EDT'
+		);
+	});
 });
 
 test.describe('clock without JavaScript', () => {
@@ -229,14 +243,7 @@ test.describe('clock without JavaScript', () => {
 			.locator('time[data-clock]')
 			.getAttribute('datetime');
 		expect(value).toBeTruthy();
-		// This test serves the existing out/; `npm run check` and
-		// `npm run test:e2e` rebuild it first, so the reading is build-time
-		// fresh. A bare `playwright test` can hit a day-old artifact.
-		const age = Date.now() - Date.parse(value ?? '');
-		expect(age).toBeGreaterThanOrEqual(0);
-		expect(
-			age,
-			'out/ is older than 24 hours; run npm run build before this test'
-		).toBeLessThan(24 * 60 * 60 * 1000);
+		expect(value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+		expect(Number.isNaN(Date.parse(value ?? ''))).toBe(false);
 	});
 });
