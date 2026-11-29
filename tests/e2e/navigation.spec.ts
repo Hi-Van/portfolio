@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { settleFrames, tabTo } from './helpers';
+import { settleFrames, tabTo, waitForHeaderHydration } from './helpers';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -139,6 +139,7 @@ test.describe('navigation', () => {
 		page,
 	}) => {
 		await page.goto('/');
+		await waitForHeaderHydration(page);
 
 		const header = page.locator('header.top');
 		await expect(header).not.toHaveAttribute('data-hidden', '');
@@ -154,6 +155,7 @@ test.describe('navigation', () => {
 		page,
 	}) => {
 		await page.goto('/');
+		await waitForHeaderHydration(page);
 		const header = page.locator('header.top');
 		await page.evaluate(() => window.scrollTo(0, 20));
 		await expect(header).toHaveAttribute('data-scrolled', '');
@@ -164,6 +166,7 @@ test.describe('navigation', () => {
 
 	test('a three pixel scroll does not hide the island', async ({ page }) => {
 		await page.goto('/');
+		await waitForHeaderHydration(page);
 		const header = page.locator('header.top');
 		await page.evaluate(() => window.scrollTo(0, 400));
 		await expect(header).toHaveAttribute('data-hidden', '');
@@ -176,6 +179,7 @@ test.describe('navigation', () => {
 
 	test('the island never hides while the menu is open', async ({ page }) => {
 		await page.goto('/');
+		await waitForHeaderHydration(page);
 		await openMenu(page);
 
 		const header = page.locator('header.top');
@@ -186,6 +190,7 @@ test.describe('navigation', () => {
 
 	test('a nav click pins the island for a second', async ({ page }) => {
 		await page.goto('/');
+		await waitForHeaderHydration(page);
 		await openMenu(page);
 
 		const header = page.locator('header.top');

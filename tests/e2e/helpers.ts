@@ -102,6 +102,18 @@ export async function settleFrames(page: Page): Promise<void> {
 	);
 }
 
+/**
+ * Wait until React has hydrated the header. The header's chunk can evaluate
+ * after the test's first scroll, and that scroll then becomes the baseline.
+ * The theme control only gains `aria-pressed` after the theme hook resolves on
+ * the client.
+ */
+export async function waitForHeaderHydration(page: Page): Promise<void> {
+	await page
+		.locator('button[data-theme-toggle][aria-pressed]')
+		.waitFor({ state: 'attached' });
+}
+
 export type FocusRing = {
 	width: string;
 	style: string;
