@@ -60,9 +60,13 @@ typography:
     fontFamily: Instrument Sans
     fontSize: 11px
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.62
+  footer:
+    fontFamily: Instrument Sans
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 1.62
 rounded:
-  surface: 14px
   island: 10px
   control: 8px
   chip: 7px
@@ -74,7 +78,7 @@ spacing:
   lg: 16px
   xl: 24px
   xxl: 32px
-  row: 46px
+  row: 68px
   section: 124px
 components:
   nav-island:
@@ -90,13 +94,6 @@ components:
     height: 44px
     padding: "0 14px"
     typography: "{typography.nav}"
-  nav-link-active:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.control}"
-    height: 44px
-    padding: "0 14px"
-    typography: "{typography.nav}"
   menu-sheet:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.primary}"
@@ -105,13 +102,6 @@ components:
   button-outline:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.primary}"
-    rounded: "{rounded.control}"
-    height: 44px
-    padding: "0 20px"
-    typography: "{typography.nav}"
-  button-filled:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.neutral}"
     rounded: "{rounded.control}"
     height: 44px
     padding: "0 20px"
@@ -143,7 +133,7 @@ components:
   footer-meta:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.muted}"
-    typography: "{typography.micro}"
+    typography: "{typography.footer}"
 ---
 
 ## Overview
@@ -160,16 +150,17 @@ eyeballed.
 ## Colors
 
 Light theme is paper `#ffffff` and ink `#131a2b`. The page never uses a tinted background behind content; the
-only off-page surface is `--panel` `#f4f4f1`, and it appears once, on the hero badge, so the stamp reads as an
-object rather than another line of text.
+only off-page surface is `--panel` `#f4f4f1`, and it appears on the hero badge and the inline code chip. On
+the badge it makes the stamp read as an object rather than another line of text.
 
-- **Primary (`#131a2b`):** body text at the top of the hierarchy, and the fill of the one filled control.
+- **Primary (`#131a2b`):** body text at the top of the hierarchy, and the fill of the social cells and the
+  skip link.
 - **Secondary (`#2b3a8f`):** indigo. It marks measured values (`832,000`, `28.1%`), the initials in the
   name, and the focus ring. Nothing else may use it.
 - **Neutral (`#ffffff`):** the page and the ground under every control.
 - **Text (`#303645`):** running copy and nav links, one step off the ink so a heading always outranks it.
 - **Muted (`#5b6272`):** footer meta and secondary labels only.
-- **Surface (`#f4f4f1`):** the badge fill and the active nav row.
+- **Surface (`#f4f4f1`):** the badge fill and the inline code chip.
 
 Two roles live in prose rather than as tokens, because no component addresses them yet.
 
@@ -204,9 +195,9 @@ The two faces are the whole type system. There is no third typeface in the build
 The content column is 1080px with a 32px gutter, 24px on phones. Type sizes step down at 1080, 860 and 520,
 alongside the layout.
 
-Sections are separated by air, not rules: 124px between blocks on desktop and 92px on mobile, against 46px
-between rows inside a block. The ratio is what does the grouping. Each block closes itself with a rule, so the
-reading order is content, closing rule, air, next label, label rule.
+Sections are separated by air, not rules: 124px between blocks on desktop and 92px on mobile, against 68px
+between work rows on desktop and 46px on mobile. The ratio is what does the grouping. Each
+block closes itself with a rule, so the reading order is content, closing rule, air, next label, label rule.
 
 Anything interactive holds a 44px target. That number is the floor for a nav row, a button, a social cell and
 the skip link, and it survives at 320.
@@ -223,40 +214,38 @@ shadow on a shape. An outline applied per step was tried on the hills and read a
 
 ## Shapes
 
-Rounded rectangles, never pills. Radius is a three-step scale plus the surface:
+Rounded rectangles, never pills. Radius is a four-step scale:
 
 | token | value | where |
 | --- | --- | --- |
-| control | 8px | buttons, icon buttons, social cells, active nav row |
+| control | 8px | buttons, icon buttons, social cells, desktop nav rows |
 | chip | 7px | the hero badge |
-| secondary | 6px | the theme switch track, menu rows |
+| secondary | 6px | the theme switch track, menu rows, the inline code chip |
 | island | 10px | the nav island and the phone menu panel |
-| surface | 14px | reserved for large panels |
 
 8px on a 44px control keeps two parallel sides, which is what separates a rounded rectangle from a capsule.
 12px was tried and still read as a soft pill at that height; 6px went square.
 
 ## Components
 
-`nav-island` is the only fixed element. 60px tall on desktop, 56px on phones, hairline edge, and a blur that the
-background can be seen through but not read through.
+`nav-island` is the only fixed surface on the page at rest. It is 60px tall on desktop, 56px on phones,
+with a hairline edge and a blur that the background can be seen through but not read through. The skip
+link is fixed off-screen until it receives focus, and the drawer is fixed while it is open.
 
 On phones the island docks to the bottom edge with the same fill, hairline, and blur, clearing the
 home indicator. The phone menu is a bottom sheet: paper fill, 10px top corners, a `line-strong`
 hairline on its top edge, a 36 by 4 handle, no shadow, and a black 28% scrim that covers the dock.
 
-`nav-link` and `nav-link-active` share geometry. The active row takes the same 8px radius and a surface fill
-rather than a colour change, so navigation state never competes with the indigo that means a measurement.
+`nav-link` is a ghost row on the 44px target, with 14px side padding and the control radius.
 
-`button-filled` and `button-outline` are the two control weights. Both are 44px with 20px side padding and the
-same radius. Hover lifts the fill instead of darkening it, and in dark mode it moves down rather than up,
-because lifting a light fill on dark paper has nowhere to go.
+`button-outline` is the single control weight: 44px with 20px side padding on the control radius. On hover the
+border moves to ink and a faint tint fills the control.
 
 `social-cell` is a 44px square: a 24px icon with 10px either side. The group is sized to the content and never
 stretched, on desktop or on a phone.
 
-`badge` is the hero stamp. It is the one place a second surface colour appears, and it stays one line down to
-360 before wrapping to two centred lines.
+`badge` is the hero stamp. It shares the `--panel` fill with the inline code chip, and it stays one line down
+to 360 before wrapping to two centred lines.
 
 `metric-figure` and `metric-inline` are the numbers. Both are pixel type in the indigo; the size difference is
 the only thing separating a headline figure from a per-role figure.

@@ -1,6 +1,6 @@
 # 004 — Give the hero one quiet first-load entrance
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: f965418
 - **Severity**: LOW
 - **Category**: Missed opportunities (8), additive; Purpose & frequency (1), rare / first-time

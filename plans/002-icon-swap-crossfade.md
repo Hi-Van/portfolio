@@ -1,6 +1,6 @@
 # 002 — Crossfade the theme and menu glyph swaps instead of hard-cutting them
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: f965418
 - **Severity**: MEDIUM
 - **Category**: Missed opportunities (state change teleports) + cohesion

@@ -155,7 +155,9 @@ fails on any request to another origin.
 
 **The design spec is hard.** `DESIGN.md` is not a description. Token values, radii, type sizes,
 breakpoints, copy, and motion are the product; do not improve them while changing code. If a token
-changes, `DESIGN.md` and `app/globals.css` change in the same pass and `npm run check` proves it.
+changes, `DESIGN.md` and `app/globals.css` change in the same pass and `npm run check` proves the six
+role colours. Radii, type sizes, spacing, copy and motion are not compared against `DESIGN.md`. The e2e
+specs pin a few of each on their own.
 
 **One document, five regions.** Hero, about, stack, work, footer, in that order, with the prototype's
 class names kept on rendered elements as test and traceability hooks.

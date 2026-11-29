@@ -23,7 +23,8 @@ runtime. This checkout is on `develop`; `master` is a different application with
 - `next build` with `output: "export"` writes `out/`. Playwright tests that folder through `serve`.
 - Repeated structured copy is typed modules in `content/`; prose rendered once lives in its component,
   except a section's single note or label. Markup is server-rendered except the header, theme control,
-  stack, clock, and reduced-motion hook.
+  clock, pulsing heart, waving flag, icon swap, and the drawer that the menu opens. The reduced-motion
+  and theme hooks are client-only.
 - Styling is Tailwind v4 utilities over CSS custom properties. `site.css` from the prototype is not
   imported and must not be.
 - Icons are package imports from Pixelarticons and Pxlkit. Only the nav mark and the footer scene are
@@ -47,12 +48,14 @@ runtime. This checkout is on `develop`; `master` is a different application with
 | `components/use-theme.ts` | theme state, storage, OS listener |
 | `components/skip-link.tsx` | first focusable element, targets `main#main` |
 | `components/ui/` | shadcn on Base UI: `button`, `label`, `drawer`, `switch` |
-| `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim |
+| `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim; only `Drawer`, `DrawerContent`, and `DrawerTitle` are exported, and the other generated parts are deleted |
 | `components/icons/` | base icon shell, generated nav mark and footer scene, and the library glyphs imported at their call sites |
 | `components/primitives/` | section head and shell |
 | `content/` | `site`, `about`, `stack`, and `work`: repeated structured copy, section notes, and labels |
+| `docs/superpowers/plans/` | the plans: one dated implementation plan per change; the specs they implement live under `docs/superpowers/specs/` |
 | `hooks/use-reduced-motion.ts` | media-query hook used by the animated icon |
 | `lib/` | `utils.ts` (`cn`), `theme.ts`, `clock.ts` |
+| `plans/` | the animation plan store: four self-contained motion plans, kept as a record rather than as live specs |
 | `scripts/check.mjs` | the gate: lint, build, typecheck, tokens, artifacts, chromium; stops at the first failure |
 | `scripts/check-tokens.mjs` | six role colours: `DESIGN.md` against `app/globals.css`, plus both dark ramps |
 | `scripts/check-artifacts.mjs` | generated art structure, allowed icon imports, favicon, built document |
@@ -85,9 +88,9 @@ npm run check                # lint, build, typecheck, tokens, artifacts, chromi
 ```
 
 `npm run check` is the gate and stops at the first failure. `npm run serve` and Playwright's
-`webServer` assume a fresh `out/`. Playwright starts its own server on 3100; `PORT` overrides that
-port for both the server and the base URL. Do not run a second build or test suite against the same
-checkout at the same time; `.next`, `out`, and the port are shared.
+`webServer` assume a fresh `out/`. `npm run serve` always binds 3100; Playwright starts its own server
+on 3100, and `PORT` overrides that port for the test run. Do not run a second build or test suite
+against the same checkout at the same time; `.next`, `out`, and the port are shared.
 
 ## Invariants
 
@@ -205,7 +208,7 @@ never commit port work to `master`.
 
 ## State
 
-The repo audit of 2026-11-27 changed the dependency set, the content split, the gate, the theme
-control, the clock, and the footer year. These docs describe the result. The verification steps are
+The 2026-11-29 pass docked the island on phones, replaced the menu popover with the bottom-sheet
+drawer, and shipped the icon-swap, press, and hero entrance motion. The verification steps are
 `npm run check` and `npm run test:browsers`; do not record a pass here until both have run on this
 checkout.

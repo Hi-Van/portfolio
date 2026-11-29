@@ -6,9 +6,8 @@ Each plan is self-contained: exact files, verbatim current code, exact values, o
 boundaries, and a feel check. An executor needs no context from the conversation that produced
 them.
 
-Base commit: `f965418` (`develop`). Dependencies are **not** installed in this checkout, so run
-`npm ci` from the repo root before executing any plan. The plans list verification commands but
-were not run themselves.
+Base commit: `f965418` (`develop`). The plans record their verification commands. Their results are in
+the commits that landed them.
 
 ## Plans
 
