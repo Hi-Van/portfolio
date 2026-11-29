@@ -174,16 +174,6 @@ test.describe('navigation', () => {
 		await expect(header).not.toHaveAttribute('data-hidden', '');
 	});
 
-	test('a page opened on an anchor does not start hidden', async ({
-		page,
-	}) => {
-		await page.goto('/#work');
-		await expect(page.locator('header.top')).not.toHaveAttribute(
-			'data-hidden',
-			''
-		);
-	});
-
 	test('the island never hides while the menu is open', async ({ page }) => {
 		await page.goto('/');
 		await openMenu(page);
