@@ -1,15 +1,10 @@
-'use client';
-
-import { AnimatedPxlKitIcon, PxlKitIcon } from '@pxlkit/core';
-import { SparkleStar } from '@pxlkit/gamification';
+import { PxlKitIcon } from '@pxlkit/core';
+import { Scroll } from '@pxlkit/gamification';
 import { SectionHead } from '@/components/primitives/section-head';
 import { Shell } from '@/components/primitives/shell';
 import { STACK_GROUPS, STACK_NOTE } from '@/content/stack';
-import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 export function Stack() {
-	const reduced = useReducedMotion();
-
 	return (
 		<Shell
 			as="section"
@@ -19,14 +14,7 @@ export function Stack() {
 		>
 			<SectionHead
 				id="stack-title"
-				icon={
-					<AnimatedPxlKitIcon
-						icon={SparkleStar}
-						size={24}
-						decorative
-						playing={!reduced}
-					/>
-				}
+				icon={<PxlKitIcon icon={Scroll} size={24} decorative />}
 				label="Stack"
 				note={STACK_NOTE}
 			/>

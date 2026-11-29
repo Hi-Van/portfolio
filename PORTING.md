@@ -268,9 +268,9 @@ contract; this section records where the framework rebuild had a choice to make 
   in light and the moon in dark, while the label still names the action.
 - **Reduced motion is a CSS block, not only a hook.** `app/globals.css` keeps the prototype's
   `prefers-reduced-motion: reduce` block, which collapses animation and transition durations and disables
-  smooth scrolling. The theme control and the stack section call `useReducedMotion`. The theme icon
-  passes `playing={!reduced && theme === 'light'}`, so the sun plays only while it is the visible glyph.
-  The stack section, the footer heart, and the hero flag pass `playing={!reduced}`. Under reduced
+  smooth scrolling. The theme control, the footer heart, and the hero flag call `useReducedMotion`.
+  The theme icon passes `playing={!reduced && theme === 'light'}`, so the sun plays only while it is
+  the visible glyph. The footer heart and the hero flag pass `playing={!reduced}`. Under reduced
   motion each holds its first frame. The CSS block is what covers transitions and any animation the
   hook does not own, so keep both paths.
 - **The clock and the footer year are build-time values.** The hero clock's first reading is computed in

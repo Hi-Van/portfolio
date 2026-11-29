@@ -1,10 +1,11 @@
-import { CloudSync, Grid } from '@pxlkit/ui';
+import { Camera } from '@pxlkit/social';
+import { CloudSync } from '@pxlkit/ui';
 
 export const STACK_NOTE = 'What I actually use.';
 
 export const STACK_GROUPS = [
 	{
-		icon: Grid,
+		icon: Camera,
 		label: 'Frontend',
 		items: [
 			'React',
