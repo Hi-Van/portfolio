@@ -211,23 +211,23 @@ test('reduced motion: the animated icon holds its first frame and durations coll
 	page,
 }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	// Light mode renders three animated wrappers: the stack sparkle, the visible
-	// sun, and the footer heart.
+	// Light mode renders four animated wrappers: the hero flag, the stack
+	// sparkle, the visible sun, and the footer heart.
 	await openWithTheme(page, 'light', 1440, HEIGHT);
 
 	const wrappers = page.locator('div:has(> img)');
 
 	// openWithTheme only proves the pre-paint script set the attribute. The sun
 	// is client-rendered inside the resolved theme, so wait for every wrapper
-	// (the server-rendered stack sparkle, the sun, and the footer heart) before
+	// (the hero flag, the stack sparkle, the sun, and the footer heart) before
 	// counting.
-	await expect(wrappers).toHaveCount(3);
+	await expect(wrappers).toHaveCount(4);
 
 	const count = await wrappers.count();
 
-	// Exactly the stack sparkle, the theme sun, and the footer heart; a fourth
-	// would be untested here.
-	expect(count).toBe(3);
+	// Exactly the hero flag, the stack sparkle, the theme sun, and the footer
+	// heart; a fifth would be untested here.
+	expect(count).toBe(4);
 
 	for (let index = 0; index < count; index += 1) {
 		const wrapper = wrappers.nth(index);
