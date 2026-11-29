@@ -14,7 +14,7 @@ export default defineConfig({
 		trace: 'on-first-retry',
 	},
 	webServer: {
-		command: `node_modules/.bin/serve out -l ${PORT}`,
+		command: `"${process.execPath}" node_modules/serve/build/main.js out -l ${PORT}`,
 		url: ORIGIN,
 		reuseExistingServer: false,
 		timeout: 120_000,
