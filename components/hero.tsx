@@ -22,7 +22,7 @@ export function Hero() {
 			className="hero pt-[116px] text-center max-[861px]:pt-[92px]"
 			aria-labelledby="hero-title"
 		>
-			<p className="eyebrow inline-flex h-8 items-center gap-[10px] rounded-chip border border-line-strong bg-panel pr-[13px] pl-[10px] text-small font-medium tracking-[-0.01em] text-copy max-[521px]:h-auto max-[521px]:min-h-[34px] max-[521px]:flex-wrap max-[521px]:justify-center max-[521px]:gap-y-px max-[521px]:px-[13px] max-[521px]:py-[7px] max-[521px]:text-center max-[521px]:text-[clamp(11px,calc((100vw_-_48px)/28.5),13px)]">
+			<p className="eyebrow inline-flex h-8 items-center gap-[10px] rounded-chip border border-line-strong bg-panel pr-[13px] pl-[10px] text-small font-medium tracking-[-0.01em] text-copy max-[521px]:h-auto max-[521px]:min-h-[34px] max-[521px]:flex-wrap max-[521px]:justify-center max-[521px]:gap-y-px max-[521px]:px-[13px] max-[521px]:py-[7px] max-[521px]:text-center max-[521px]:text-[clamp(11px,calc((100vw_-_48px)/28.5),13px)] starting:opacity-0 starting:translate-y-2 transition-[opacity,translate] duration-300 ease-strong delay-0">
 				<PxlKitIcon icon={Compass} size={24} decorative />
 				<span>{SITE.location}</span>
 				<span
@@ -51,7 +51,7 @@ export function Hero() {
 			</h1>
 
 			{/* ponytail: "Right now" is editorial. Edit it when the role changes. */}
-			<p className="hero__deck mx-auto mt-6 max-w-[54ch] text-lead text-copy max-[861px]:max-w-[46ch]">
+			<p className="hero__deck mx-auto mt-6 max-w-[54ch] text-lead text-copy max-[861px]:max-w-[46ch] starting:opacity-0 starting:translate-y-2 transition-[opacity,translate] duration-300 ease-strong delay-[60ms]">
 				{'Human visualizing '}
 				<code className="rounded-secondary border border-line-strong bg-panel px-1.5 py-px font-pixel text-ink max-[861px]:text-[18px] max-[861px]:leading-[26.5px]">
 					1&amp;0
@@ -63,7 +63,7 @@ export function Hero() {
 				{'.'}
 			</p>
 
-			<div className="hero__actions mt-[30px] flex flex-wrap items-center justify-center gap-x-[14px] gap-y-3 max-[521px]:gap-x-3 max-[521px]:gap-y-2.5 print:hidden">
+			<div className="hero__actions mt-[30px] flex flex-wrap items-center justify-center gap-x-[14px] gap-y-3 max-[521px]:gap-x-3 max-[521px]:gap-y-2.5 print:hidden starting:opacity-0 starting:translate-y-2 transition-[opacity,translate] duration-300 ease-strong delay-[120ms]">
 				{/* biome-ignore lint/a11y/useSemanticElements: the prototype's labelled link strip is a group, not a form fieldset */}
 				<div
 					className="socials socials--fill inline-flex rounded-control"

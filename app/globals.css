@@ -275,6 +275,11 @@
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
+		/* Durations collapse to a single frame, but a surviving transition-delay
+		   would still stagger the three hero blocks by 0/60/120ms into three
+		   separate pops. Reset the delay so reduced motion is one immediate
+		   appearance, with no movement and no wait. */
+		transition-delay: 0ms !important;
 		scroll-behavior: auto !important;
 	}
 }
