@@ -228,3 +228,75 @@ test.describe('navigation', () => {
 		await expect(trigger).not.toHaveAttribute('aria-controls');
 	});
 });
+
+test('the bar docks to the bottom on a phone and stays at the top on desktop', async ({
+	page,
+}) => {
+	await page.goto('/');
+	const bar = page.locator('.bar');
+
+	const phoneBox = await bar.boundingBox();
+	const phone = page.viewportSize();
+	expect(phoneBox).not.toBeNull();
+	expect(phone).not.toBeNull();
+	if (!phoneBox || !phone) return;
+
+	expect(phoneBox.y + phoneBox.height).toBeGreaterThan(phone.height - 96);
+	expect(phoneBox.y).toBeGreaterThan(phone.height / 2);
+
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const desktopBox = await bar.boundingBox();
+	expect(desktopBox).not.toBeNull();
+	if (!desktopBox) return;
+	expect(desktopBox.y).toBeLessThan(40);
+});
+
+test('the viewport meta opts into the safe area', async ({ page }) => {
+	await page.goto('/');
+	const content = await page
+		.locator('meta[name="viewport"]')
+		.getAttribute('content');
+	expect(content).toContain('viewport-fit=cover');
+});
+
+test('the docked bar fits 320px without horizontal overflow', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await page.goto('/');
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth)
+	).toBeLessThanOrEqual(320);
+});
+
+test('the bar hides downward on a phone and upward on desktop', async ({
+	page,
+}) => {
+	await page.goto('/');
+	await page.evaluate(() => window.scrollTo(0, 500));
+
+	const header = page.locator('header.top');
+	await expect(header).toHaveAttribute('data-hidden', '');
+
+	await expect
+		.poll(() =>
+			header.evaluate((el) => {
+				const matrix = getComputedStyle(el).transform;
+				return Number(matrix.split(',')[5]?.replace(')', '') ?? '0');
+			})
+		)
+		.toBeGreaterThan(0);
+
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.evaluate(() => window.scrollTo(0, 500));
+	await expect(header).toHaveAttribute('data-hidden', '');
+	await expect
+		.poll(() =>
+			header.evaluate((el) => {
+				const matrix = getComputedStyle(el).transform;
+				return Number(matrix.split(',')[5]?.replace(')', '') ?? '0');
+			})
+		)
+		.toBeLessThan(0);
+});

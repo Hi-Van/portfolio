@@ -151,7 +151,7 @@ export function SiteHeader() {
 		<header
 			ref={headerRef}
 			id="site-header"
-			className="top group/top pointer-events-none fixed top-4 right-0 left-0 z-[60] flex justify-center px-4 [transition:transform_280ms_cubic-bezier(0.23,1,0.32,1),opacity_200ms_ease-out] data-[hidden]:[transform:translateY(-120%)] data-[hidden]:opacity-0 max-[861px]:top-2.5 max-[861px]:px-3 print:hidden"
+			className="top group/top pointer-events-none fixed right-0 left-0 z-[60] flex justify-center px-4 top-4 [--hidden-y:-120%] max-[861px]:top-auto max-[861px]:bottom-[calc(10px_+_env(safe-area-inset-bottom))] max-[861px]:[--hidden-y:120%] [transition:transform_280ms_cubic-bezier(0.23,1,0.32,1),opacity_200ms_ease-out] data-[hidden]:[transform:translateY(var(--hidden-y))] data-[hidden]:opacity-0 max-[861px]:px-3 print:hidden"
 		>
 			<div
 				ref={barRef}
