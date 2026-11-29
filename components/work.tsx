@@ -1,5 +1,5 @@
-import { PxlKitIcon } from '@pxlkit/core';
-import { Scroll } from '@pxlkit/gamification';
+import { Briefcase } from 'pixelarticons/react';
+import { PIXEL_ICON_PROPS } from '@/components/icons';
 import { SectionHead } from '@/components/primitives/section-head';
 import { Shell } from '@/components/primitives/shell';
 import { WorkRow } from '@/components/work-row';
@@ -15,7 +15,9 @@ export function Work() {
 		>
 			<SectionHead
 				id="work-title"
-				icon={<PxlKitIcon icon={Scroll} size={24} decorative />}
+				icon={
+					<Briefcase {...PIXEL_ICON_PROPS} className="text-subtle" />
+				}
 				label="Work"
 				note={WORK_NOTE}
 			/>
