@@ -15,16 +15,16 @@ were not run themselves.
 | # | Title | Severity | Status | Files |
 | --- | --- | --- | --- | --- |
 | 001 | Make the phone menu enter from the island bar | MEDIUM | SUPERSEDED | `components/ui/popover.tsx`, `app/globals.css` |
-| 002 | Crossfade the theme and menu glyph swaps | MEDIUM | TODO | new `components/icons/icon-swap.tsx`, `components/theme-toggle.tsx`, `components/site-header.tsx`, `app/globals.css`, `tests/e2e/theme.spec.ts` |
-| 003 | Give the island's icon buttons press feedback | LOW | TODO | `components/ui/button.tsx`, `components/site-header.tsx` |
-| 004 | Give the hero one quiet first-load entrance | LOW | TODO | `components/hero.tsx`, `app/globals.css` |
+| 002 | Crossfade the theme and menu glyph swaps | MEDIUM | DONE | new `components/icons/icon-swap.tsx`, `components/theme-toggle.tsx`, `components/site-header.tsx`, `app/globals.css`, `tests/e2e/theme.spec.ts` |
+| 003 | Give the island's icon buttons press feedback | LOW | DONE | `components/ui/button.tsx`, `components/site-header.tsx` |
+| 004 | Give the hero one quiet first-load entrance | LOW | DONE (LCP 2924ms to 2926ms) | `components/hero.tsx`, `app/globals.css` |
 
 Severity is the audit scale: HIGH is feel-breaking, MEDIUM is noticeably off, LOW is polish.
 004 is additive rather than corrective and carries its own abandon condition.
 
 001 is superseded: the popover it animates was replaced by the bottom drawer in
-`docs/superpowers/specs/2026-11-29-mobile-dock-drawer.md`, which also owns the docked island. 002 and
-003 still apply, and 004 remains optional.
+`docs/superpowers/specs/2026-11-29-mobile-dock-drawer.md`, which also owns the docked island. 002, 003,
+and 004 landed in the orchestration that followed.
 
 ## Execution order
 
@@ -33,8 +33,7 @@ Severity is the audit scale: HIGH is feel-breaking, MEDIUM is noticeably off, LO
    because Tailwind v4 compiles `scale-*` to the standalone `scale` property.
 3. **002** — the largest plan: one new component, three call sites, and the only plan that
    rewrites tests.
-4. **004** — optional. Run it last, measure LCP before and after, and revert if the median
-   regresses by more than 100ms.
+4. **004** — optional, and it ran last. The LCP medians held, so it was kept.
 
 ## Dependencies and collisions
 
@@ -67,5 +66,5 @@ Severity is the audit scale: HIGH is feel-breaking, MEDIUM is noticeably off, LO
 
 ## Status
 
-001 is `SUPERSEDED`. 002, 003, and 004 remain `TODO`. Mark a plan `DONE` here when its verification
-passes, and record any deviation from the plan in that plan's file rather than silently changing it.
+001 is `SUPERSEDED`; 002, 003, and 004 are `DONE`. The orchestration completed at `5f8fd4c`. Record
+any deviation from a plan in that plan's file rather than silently changing it.

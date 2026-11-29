@@ -155,7 +155,7 @@ stylesheet. The 380 rule only tightens the brand gap; the others change layout.
 Two techniques have no portable equivalent and must be re-created, not dropped: `backdrop-filter: blur(8px)` on the
 island with a 28.5% paper fill, and the mask that fades the footer scene at its left and right edges.
 
-Motion is limited to colour, border, shadow and a 160ms ease-out. There is a `prefers-reduced-motion` block; keep it.
+Motion is limited to colour, border and shadow at 160ms ease-out for controls, a 280ms transform for the island's hide, a 450ms `cubic-bezier(0.32, 0.72, 0, 1)` slide for the bottom sheet, 150ms in and 100ms out on `cubic-bezier(0.23, 1, 0.32, 1)` for the theme and menu glyph swaps, and a 300ms `@starting-style` rise for the hero's supporting lines on first paint. There is a `prefers-reduced-motion` block; keep it.
 
 ## Assets
 

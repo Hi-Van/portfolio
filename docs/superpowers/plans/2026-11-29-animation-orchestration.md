@@ -1,5 +1,7 @@
 # Animation Work Orchestration Plan
 
+Completed 2026-11-29 at 5f8fd4c. Firefox clean; WebKit matches its seven-failure Windows baseline.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan phase by phase. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Land the mobile dock and drawer plus the three surviving animation plans in one ordered sequence, one executor, one working tree, with a gate after each phase.
