@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatedPxlKitIcon, PxlKitIcon } from '@pxlkit/core';
-import { SpinningGear } from '@pxlkit/ui';
+import { SparkleStar } from '@pxlkit/gamification';
 import { SectionHead } from '@/components/primitives/section-head';
 import { Shell } from '@/components/primitives/shell';
 import { STACK_GROUPS, STACK_NOTE } from '@/content/stack';
@@ -21,7 +21,7 @@ export function Stack() {
 				id="stack-title"
 				icon={
 					<AnimatedPxlKitIcon
-						icon={SpinningGear}
+						icon={SparkleStar}
 						size={24}
 						decorative
 						playing={!reduced}

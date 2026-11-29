@@ -269,9 +269,10 @@ contract; this section records where the framework rebuild had a choice to make 
 - **Reduced motion is a CSS block, not only a hook.** `app/globals.css` keeps the prototype's
   `prefers-reduced-motion: reduce` block, which collapses animation and transition durations and disables
   smooth scrolling. The theme control and the stack section call `useReducedMotion`. The theme icon
-  passes `playing={!reduced && theme === 'light'}`, so the sun plays only while it is the visible glyph,
-  and the stack section passes `playing={!reduced}`. Under reduced motion each holds its first frame.
-  The CSS block is what covers transitions and any animation the hook does not own, so keep both paths.
+  passes `playing={!reduced && theme === 'light'}`, so the sun plays only while it is the visible glyph.
+  The stack section and the footer heart pass `playing={!reduced}`. Under reduced motion each holds
+  its first frame. The CSS block is what covers transitions and any animation the hook does not own,
+  so keep both paths.
 - **The clock and the footer year are build-time values.** The hero clock's first reading is computed in
   the server render (`formatNow(new Date())`) and passed into `Clock` as `initial`; the client updates it
   every 15 seconds. Without JavaScript that reading stays, so a stale export shows a stale time. The
