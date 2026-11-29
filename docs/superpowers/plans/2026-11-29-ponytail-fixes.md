@@ -4,7 +4,7 @@
 
 **Goal:** Land the audit's Must and Should findings, and the cheap Nice ones, one reviewed task at a time.
 
-**Architecture:** One checkout on `develop`. Tasks run in order, never in parallel. Each task gets a fresh implementer with its own brief, a task review against the recorded base commit, and a fix loop before the next task starts. A ledger records every commit, ruling, and review result.
+**Architecture:** One stacked branch per task, one PR per task, each based on the previous task's branch so its diff is only its own change. Tasks run in order, never in parallel. Each task gets a fresh implementer with its own brief, a task review against the recorded base commit, and a fix loop before the next task starts. A ledger records every commit, ruling, and review result.
 
 **Tech Stack:** Next 16 static export, React 19, Tailwind 4, Base UI, Playwright, Node 22.
 
@@ -21,7 +21,8 @@
 - Dark mode keeps its three declarations: `[data-theme="dark"]`, the media query scoped to `:root:not([data-theme="light"])`, and the repeated ramp.
 - Tailwind sees static class strings only. Never build a class name from a prop.
 - `npm run check` must pass. Firefox must report 0 failures. WebKit may report only the known skip-link failure.
-- One worktree, one build, one Playwright server at a time. Do not start Task N+1 before Task N's review is clean.
+- One checkout, one build, one Playwright server at a time. Do not start Task N+1 before Task N's review is clean.
+- Every implementer and reviewer invokes the `typescript-best-practices` and `deslop` skills before working. `deslop` compares against the task's parent branch, not `main`.
 - Ruling: the desktop nav is 15px. `DESIGN.md` is the contract and the drawer rows already use `text-nav`. Task 3 removes the one-off `'text-small'` and adds the test that pins it.
 
 ## Review Focus
