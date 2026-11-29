@@ -178,7 +178,11 @@ test('state: the theme button, the mobile switch and the menu trigger', async ({
 
 	await trigger.click();
 	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-	await expect(trigger).toHaveAccessibleName('Close menu');
+
+	// The sheet is modal, so Base UI marks the header aria-hidden while it is
+	// open and the trigger has no accessible name to compute. The attribute is
+	// still the observable label state; the name is asserted again after close.
+	await expect(trigger).toHaveAttribute('aria-label', 'Close menu');
 
 	const switchControl = page.locator('#site-nav [role="switch"]');
 

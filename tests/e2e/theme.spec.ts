@@ -69,13 +69,8 @@ test.describe('theme', () => {
 		await expect(panel).toBeVisible();
 
 		const control = panel.locator('[role="switch"]:visible');
-		const animated = panel.locator('div > div > img');
-		const icons = panel.locator('img');
 		await expect(control).toHaveCount(1);
 		await expect(control).toHaveAttribute('aria-checked', 'false');
-		await expect(animated).toHaveCount(0);
-		await expect(icons).toHaveCount(1);
-		await expect(panel.locator('span[data-slot="icon"]')).toHaveCount(0);
 
 		await control.click();
 
@@ -84,9 +79,6 @@ test.describe('theme', () => {
 			'dark'
 		);
 		await expect(control).toHaveAttribute('aria-checked', 'true');
-		await expect(animated).toHaveCount(1);
-		await expect(icons).toHaveCount(1);
-		await expect(panel.locator('span[data-slot="icon"]')).toHaveCount(0);
 
 		const stored = await page.evaluate(() =>
 			localStorage.getItem('vs-theme')

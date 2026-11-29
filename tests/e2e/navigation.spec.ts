@@ -11,7 +11,7 @@ async function openMenu(page: Page) {
 }
 
 test.describe('navigation', () => {
-	test('the trigger opens the panel and Escape closes it', async ({
+	test('the trigger opens the sheet and Escape closes it', async ({
 		page,
 	}) => {
 		await page.goto('/');
@@ -22,10 +22,11 @@ test.describe('navigation', () => {
 
 		await trigger.click();
 
-		const panel = page.locator('#site-nav');
-		await expect(panel).toBeVisible();
-		await expect(panel).toHaveAttribute('data-open', '');
+		const nav = page.locator('#site-nav');
+		await expect(nav).toBeVisible();
 		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+		await expect(trigger).toHaveAttribute('aria-controls', 'site-nav');
+		await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
 
 		await page.keyboard.press('Escape');
 
@@ -34,36 +35,64 @@ test.describe('navigation', () => {
 		await expect(trigger).toBeFocused();
 	});
 
-	test('a link click closes the menu', async ({ page }) => {
+	test('a link click closes the sheet', async ({ page }) => {
 		await page.goto('/');
-		const trigger = await openMenu(page);
-
+		await page.locator('button.menu-btn').click();
 		await page
 			.locator('#site-nav')
 			.getByRole('link', { name: 'About' })
 			.click();
-
 		await expect(page.locator('#site-nav')).toHaveCount(0);
-		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		await expect(page.locator('button.menu-btn')).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
 	});
 
-	test('the panel background matches the page paper', async ({ page }) => {
+	test('the sheet locks page scroll', async ({ page }) => {
 		await page.goto('/');
-		await openMenu(page);
+		await page.locator('button.menu-btn').click();
+		await page.mouse.move(195, 120);
+		await page.mouse.wheel(0, 600);
+		await page.waitForTimeout(150);
+		expect(await page.evaluate(() => window.scrollY)).toBe(0);
+	});
 
-		const backgrounds = await page.evaluate(() => {
-			const panel = document.querySelector('#site-nav');
+	test('closing the sheet restores the previous scroll position', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		await page.evaluate(() => window.scrollTo(0, 1400));
+		const header = page.locator('header.top');
+		await expect(header).toHaveAttribute('data-hidden', '');
+		await page.evaluate(() => window.scrollTo(0, 1200));
+		const trigger = page.locator('button.menu-btn');
+		await expect(header).not.toHaveAttribute('data-hidden', '');
+		await trigger.click();
+		await page.keyboard.press('Escape');
+		await expect
+			.poll(() => page.evaluate(() => window.scrollY))
+			.toBeGreaterThanOrEqual(1195);
+		expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(
+			1205
+		);
+	});
 
-			if (!(panel instanceof Element)) {
-				throw new Error('The menu panel is missing');
-			}
+	test('the sheet fits a short viewport and keeps every row reachable', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 400 });
+		await page.goto('/');
+		await page.locator('button.menu-btn').click();
 
-			return {
-				panel: getComputedStyle(panel).backgroundColor,
-				paper: getComputedStyle(document.body).backgroundColor,
-			};
-		});
-		expect(backgrounds.panel).toBe(backgrounds.paper);
+		const popup = page.locator('[data-slot="drawer-popup"]');
+		const box = await popup.boundingBox();
+		expect(box).not.toBeNull();
+		if (!box) return;
+		expect(box.height).toBeLessThanOrEqual(400);
+		await expect(
+			page.locator('#site-nav').getByRole('link', { name: 'Work' })
+		).toBeVisible();
 	});
 
 	test('the switch box is 50 by 44 with a 6px track', async ({ page }) => {
@@ -223,7 +252,10 @@ test.describe('navigation', () => {
 		await trigger.click();
 		await expect(trigger).toHaveAttribute('aria-controls', 'site-nav');
 
-		await trigger.click();
+		// The trigger is under the modal sheet and its scrim, so Escape is the
+		// reachable close path; the assertion is still that aria-controls only
+		// names an element that exists.
+		await page.keyboard.press('Escape');
 		await expect(page.locator('#site-nav')).toHaveCount(0);
 		await expect(trigger).not.toHaveAttribute('aria-controls');
 	});

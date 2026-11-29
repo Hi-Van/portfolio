@@ -6,11 +6,7 @@ import { PIXEL_ICON_PROPS } from '@/components/icons';
 import { NavMark } from '@/components/icons/nav-mark';
 import { ThemeSwitch, ThemeToggle } from '@/components/theme-toggle';
 import { Button, buttonVariants } from '@/components/ui/button';
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from '@/components/ui/popover';
+import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { useTheme } from '@/components/use-theme';
 import { SITE } from '@/content/site';
 import { cn } from '@/lib/utils';
@@ -151,7 +147,7 @@ export function SiteHeader() {
 		<header
 			ref={headerRef}
 			id="site-header"
-			className="top group/top pointer-events-none fixed right-0 left-0 z-[60] flex justify-center px-4 top-4 [--hidden-y:-120%] max-[861px]:top-auto max-[861px]:bottom-[calc(10px_+_env(safe-area-inset-bottom))] max-[861px]:[--hidden-y:120%] [transition:transform_280ms_cubic-bezier(0.23,1,0.32,1),opacity_200ms_ease-out] data-[hidden]:[transform:translateY(var(--hidden-y))] data-[hidden]:opacity-0 max-[861px]:px-3 print:hidden"
+			className="top group/top pointer-events-none fixed right-0 left-0 z-[60] flex justify-center px-4 top-4 [--hidden-y:-120%] max-[861px]:top-auto max-[861px]:bottom-[calc(10px_+_env(safe-area-inset-bottom))] max-[861px]:[--hidden-y:120%] [transition:transform_280ms_cubic-bezier(0.23,1,0.32,1),opacity_200ms_ease-out] data-[hidden]:[transform:translateY(var(--hidden-y))] data-[hidden]:opacity-0 max-[861px]:px-3 max-[861px]:z-40 print:hidden"
 		>
 			<div
 				ref={barRef}
@@ -192,54 +188,47 @@ export function SiteHeader() {
 				<div className="top__actions flex items-center gap-2">
 					<ThemeToggle theme={theme} onToggle={toggle} />
 
-					<Popover open={open} onOpenChange={setMenuOpen}>
-						<PopoverTrigger
-							render={
-								<Button
-									ref={menuButtonRef}
-									type="button"
-									variant="ghost"
-									size="icon"
-									className="menu-btn min-[861px]:hidden text-ink active:scale-[0.96]"
-									aria-label={
-										open ? 'Close menu' : 'Open menu'
-									}
-									aria-controls={
-										open ? 'site-nav' : undefined
-									}
-								>
-									{open ? (
-										<Close {...PIXEL_ICON_PROPS} />
-									) : (
-										<Menu {...PIXEL_ICON_PROPS} />
-									)}
-								</Button>
-							}
-						/>
-						<PopoverContent
-							id="site-nav"
-							anchor={barRef}
-							side="bottom"
-							align="center"
-							sideOffset={8}
-							role="navigation"
-							aria-label="Site"
-							render={<nav />}
-							className="nav"
-						>
-							{SITE.nav.map((item) => (
-								<a
-									key={item.href}
-									href={item.href}
-									onClick={onNavLinkClick}
-									className="flex h-11 items-center rounded-secondary px-3.5 text-nav font-medium text-copy transition-colors duration-150 ease-out hover:bg-tint hover:text-ink"
-								>
-									{item.label}
-								</a>
-							))}
-							<ThemeSwitch theme={theme} onToggle={toggle} />
-						</PopoverContent>
-					</Popover>
+					<Button
+						ref={menuButtonRef}
+						type="button"
+						variant="ghost"
+						size="icon"
+						className="menu-btn min-[861px]:hidden text-ink active:scale-[0.96]"
+						aria-label={open ? 'Close menu' : 'Open menu'}
+						aria-controls={open ? 'site-nav' : undefined}
+						aria-expanded={open}
+						aria-haspopup="dialog"
+						onClick={() => setMenuOpen(!openRef.current)}
+					>
+						{open ? (
+							<Close {...PIXEL_ICON_PROPS} />
+						) : (
+							<Menu {...PIXEL_ICON_PROPS} />
+						)}
+					</Button>
+
+					<Drawer open={open} onOpenChange={setMenuOpen}>
+						<DrawerContent className="bg-paper">
+							<DrawerTitle className="sr-only">Site</DrawerTitle>
+							<nav
+								id="site-nav"
+								aria-label="Site"
+								className="nav flex flex-col"
+							>
+								{SITE.nav.map((item) => (
+									<a
+										key={item.href}
+										href={item.href}
+										onClick={onNavLinkClick}
+										className="flex h-11 items-center rounded-secondary px-3.5 text-nav font-medium text-copy transition-colors duration-150 ease-out hover:bg-tint hover:text-ink"
+									>
+										{item.label}
+									</a>
+								))}
+								<ThemeSwitch theme={theme} onToggle={toggle} />
+							</nav>
+						</DrawerContent>
+					</Drawer>
 				</div>
 			</div>
 		</header>
