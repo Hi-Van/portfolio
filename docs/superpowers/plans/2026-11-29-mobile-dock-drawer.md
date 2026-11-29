@@ -4,7 +4,7 @@
 
 **Goal:** Dock the nav island to the bottom edge on phones and replace the anchored popover menu with a Base UI drawer that rises from that edge, leaving desktop navigation untouched.
 
-**Architecture:** One `SiteHeader` gains phone-only positioning utilities and a flipped hide transform. The Base UI `Popover` is replaced by the `base-nova` shadcn drawer (which is Base UI Drawer, not Vaul), controlled by the existing `open` state so the hamburger keeps its `aria-expanded` / `aria-controls` contract. The sheet's visual contract is applied at the call site, with three documented edits inside the generated primitive.
+**Architecture:** One `SiteHeader` gains phone-only positioning utilities and a flipped hide transform. The Base UI `Popover` is replaced by the `base-nova` shadcn drawer (which is Base UI Drawer, not Vaul), controlled by the existing `open` state so the hamburger keeps its `aria-expanded` / `aria-controls` contract. The sheet's visual contract is applied at the call site, with four documented edits inside the generated primitive.
 
 **Tech Stack:** Next.js 16 static export, React 19, Tailwind 4.3.3, Base UI `@base-ui/react`, Playwright, Biome.
 
@@ -193,7 +193,8 @@ In `components/ui/drawer.tsx`, change `import { cn } from "cn"` to `import { cn 
 ```tsx
 // Local edits to the generated base-nova drawer:
 // - cn comes from @/lib/utils (the repo's createCn configuration).
-// - The popup's top radius and the overlay scrim are set in Task 3.
+// - The popup's top radius, the swipe handle's size and colour, and the
+//   overlay scrim are set in Task 3.
 ```
 
 - [ ] **Step 4: Write the failing tests**
@@ -331,7 +332,7 @@ git commit -m "feat: open the phone menu in a bottom drawer"
 
 **Interfaces:**
 - Consumes: `data-slot="drawer-popup"` and `data-slot="drawer-overlay"` from Task 2.
-- Produces: `data-slot="nav-sheet-handle"`; the bar at `max-[861px]:z-40` so the sheet's z-50 covers it.
+- Produces: `data-slot="drawer-swipe-handle"`; the bar at `max-[861px]:z-40` so the sheet's z-50 covers it.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -357,14 +358,23 @@ test('the sheet is paper with a 10px top radius and a hairline', async ({ page }
 	expect(styles.topBorder).toBe('1px');
 });
 
-test('the sheet has a 36 by 4 handle', async ({ page }) => {
+test('the swipe handle is 36 by 4 in line-strong', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('button.menu-btn').click();
-	const box = await page.locator('[data-slot="nav-sheet-handle"]').boundingBox();
-	expect(box).not.toBeNull();
-	if (!box) return;
-	expect(Math.round(box.width)).toBe(36);
-	expect(Math.round(box.height)).toBe(4);
+
+	const handle = page.locator('[data-slot="drawer-swipe-handle"]');
+	await expect(handle).toBeVisible();
+	const bar = await handle.evaluate((el) => {
+		const after = getComputedStyle(el, '::after');
+		return {
+			width: after.width,
+			height: after.height,
+			background: after.backgroundColor,
+		};
+	});
+	expect(bar.width).toBe('36px');
+	expect(bar.height).toBe('4px');
+	expect(bar.background).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test('the scrim covers the docked bar', async ({ page }) => {
@@ -403,9 +413,9 @@ test('dragging the handle down dismisses the sheet', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('button.menu-btn').click();
 
-	const handle = page.locator('[data-slot="nav-sheet-handle"]');
+	const handle = page.locator('[data-slot="drawer-swipe-handle"]');
 	const box = await handle.boundingBox();
-	if (!box) throw new Error('the sheet handle is missing');
+	if (!box) throw new Error('the swipe handle is missing');
 
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	await page.mouse.down();
@@ -430,7 +440,7 @@ test('reduced motion opens the sheet in one frame', async ({ page }) => {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `npm run build && npx playwright test tests/e2e/navigation.spec.ts --project=chromium -g "sheet is paper|36 by 4|scrim|switch keeps|reduced motion"`
+Run: `npm run build && npx playwright test tests/e2e/navigation.spec.ts --project=chromium -g "sheet is paper|swipe handle|scrim|switch keeps|reduced motion"`
 Expected: FAIL. The popup is card-coloured with 12px corners, there is no handle, and the bar sits above the overlay at z 60.
 
 - [ ] **Step 3: Set the scrim and the z-order**
@@ -449,15 +459,9 @@ bg-paper data-[swipe-direction=down]:border-line-strong
 
 In `components/ui/drawer.tsx`, change the popup's `data-[swipe-direction=down]:rounded-t-xl` to `data-[swipe-direction=down]:rounded-t-island`. This is a local edit on purpose: a call-site `rounded-t-island` would tie with the generated variant on specificity, and the winner would depend on Tailwind's output order. The generated `[--drawer-content-max-height:calc(100dvh-6rem)]` already caps the height at 96px less than the viewport, so no `max-h` override is needed.
 
-Inside `DrawerContent`, before `DrawerTitle`, add:
+Inside `DrawerContent`, before `DrawerTitle`, do not add a handle. Pass `showSwipeHandle` to `DrawerContent` instead, and style the library's handle. In `components/ui/drawer.tsx`, in `DrawerSwipeHandle`, replace `group-data-[swipe-axis=y]/drawer-popup:after:w-24` with `group-data-[swipe-axis=y]/drawer-popup:after:w-9` and `after:bg-muted` with `after:bg-line-strong`.
 
-```tsx
-<div
-	data-slot="nav-sheet-handle"
-	aria-hidden="true"
-	className="mx-auto mt-2 mb-1 h-1 w-9 rounded-full bg-line-strong"
-/>
-```
+Do not render a custom handle inside `DrawerContent`. The library starts pointer swipes only outside `[data-drawer-content]`; a handle inside the content is ignored for mouse drags, so a custom handle there would look grabbable and do nothing. `DrawerContent` already places `DrawerSwipeHandle` on the popup, outside the content, where both mouse and touch drags start.
 
 Add `px-3 pt-1 pb-[calc(12px_+_env(safe-area-inset-bottom))]` to the `nav#site-nav` className so rows clear the home indicator and the sheet's edges.
 
