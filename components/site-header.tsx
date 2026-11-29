@@ -200,7 +200,7 @@ export function SiteHeader() {
 									type="button"
 									variant="ghost"
 									size="icon"
-									className="menu-btn min-[861px]:hidden text-ink"
+									className="menu-btn min-[861px]:hidden text-ink active:scale-[0.96]"
 									aria-label={
 										open ? 'Close menu' : 'Open menu'
 									}
