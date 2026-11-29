@@ -36,6 +36,9 @@ const ART_WRAPPERS = [
 	'components/icons/footer-scene.tsx',
 ];
 
+const DANGEROUS =
+	/<script\b|\son[a-z]+\s*=|javascript:|<foreignObject\b|<image\b/i;
+
 const navMarkup = read(NAV_MARKUP);
 const footerMarkup = read(FOOTER_MARKUP);
 
@@ -44,12 +47,17 @@ check(footerMarkup !== null, `${FOOTER_MARKUP} exists`);
 
 if (navMarkup !== null) {
 	check(!/<svg\b/i.test(navMarkup), 'nav mark holds inner markup only');
+	check(!DANGEROUS.test(navMarkup), 'nav mark holds no executable markup');
 }
 
 if (footerMarkup !== null) {
 	check(
 		!/<svg\b/i.test(footerMarkup),
 		'footer scene holds inner markup only'
+	);
+	check(
+		!DANGEROUS.test(footerMarkup),
+		'footer scene holds no executable markup'
 	);
 }
 

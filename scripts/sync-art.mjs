@@ -21,6 +21,9 @@ if (!existsSync(sourcePath)) {
 
 const html = readFileSync(sourcePath, 'utf8');
 
+const DANGEROUS =
+	/<script\b|\son[a-z]+\s*=|javascript:|<foreignObject\b|<image\b/i;
+
 function innerMarkup(className) {
 	const pattern = new RegExp(
 		`<svg[^>]*class="[^"]*\\b${className}\\b[^"]*"[^>]*>([\\s\\S]*?)</svg>`
@@ -45,6 +48,10 @@ function inspect(label, markup, expectedRects) {
 
 	if (/https?:\/\//i.test(markup)) {
 		throw new Error(`${label}: inner markup contains a remote reference`);
+	}
+
+	if (DANGEROUS.test(markup)) {
+		throw new Error(`${label}: inner markup contains executable markup`);
 	}
 
 	const rects = countRects(markup);
