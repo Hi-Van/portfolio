@@ -23,8 +23,10 @@ export function Hero() {
 			aria-labelledby="hero-title"
 		>
 			<div className="eyebrow inline-flex h-8 items-center gap-[10px] rounded-chip border border-line-strong bg-panel pr-[13px] pl-[10px] text-small font-medium tracking-[-0.01em] text-copy max-[521px]:h-auto max-[521px]:min-h-[34px] max-[521px]:flex-wrap max-[521px]:justify-center max-[521px]:gap-y-px max-[521px]:px-[13px] max-[521px]:py-[7px] max-[521px]:text-center max-[521px]:text-[clamp(11px,calc((100vw_-_48px)/28.5),13px)] starting:opacity-0 starting:translate-y-2 transition-[opacity,translate] duration-300 ease-strong delay-0">
-				<WavingFlagIcon />
-				<span>{SITE.location}</span>
+				<div className="inline-flex items-center gap-0.5">
+					<WavingFlagIcon />
+					<span>{SITE.location}</span>
+				</div>
 				<span
 					className="eyebrow__sep h-3.5 w-px bg-line-strong"
 					aria-hidden="true"
