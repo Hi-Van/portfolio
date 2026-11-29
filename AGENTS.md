@@ -209,6 +209,7 @@ never commit port work to `master`.
 ## State
 
 The 2026-11-29 pass docked the island on phones, replaced the menu popover with the bottom-sheet
-drawer, and shipped the icon-swap, press, and hero entrance motion. The verification steps are
-`npm run check` and `npm run test:browsers`; do not record a pass here until both have run on this
-checkout.
+drawer, and shipped the icon-swap, press, and hero entrance motion. On 2026-11-29, `npm run check`
+passed: lint, build, typecheck, tokens, artifacts, and all 95 Chromium tests. `npm run test:browsers`
+passed on Firefox (95) and failed 6 of 95 on WebKit: the skip-link test and five more tests that Tab
+to links, which this WebKit build does not reach.
