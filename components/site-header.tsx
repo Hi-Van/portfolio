@@ -10,7 +10,6 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { useTheme } from '@/components/use-theme';
 import { SITE } from '@/content/site';
-import { cn } from '@/lib/utils';
 
 // The prototype captures its scroll baseline when the script runs, before the
 // reader has moved the page. This module is evaluated before `load`, so it is
@@ -42,7 +41,6 @@ export function SiteHeader() {
 	const [open, setOpen] = useState(false);
 
 	const headerRef = useRef<HTMLElement>(null);
-	const barRef = useRef<HTMLDivElement>(null);
 	const menuButtonRef = useRef<HTMLButtonElement>(null);
 
 	const openRef = useRef(false);
@@ -104,7 +102,6 @@ export function SiteHeader() {
 			}
 
 			if (y > 180 && y > lastYRef.current + 6) {
-				setMenuOpen(false);
 				header.setAttribute('data-hidden', '');
 			} else if (y < lastYRef.current - 6 || y < 180) {
 				header.removeAttribute('data-hidden');
@@ -128,7 +125,7 @@ export function SiteHeader() {
 			window.removeEventListener('scroll', onScroll);
 			document.removeEventListener('focusin', onFocusIn);
 		};
-	}, [setMenuOpen]);
+	}, []);
 
 	// The panel is phone-only and the trigger disappears at the desktop layout.
 	// Close the menu when the viewport crosses that line, so an open panel is
@@ -150,10 +147,7 @@ export function SiteHeader() {
 			id="site-header"
 			className="top group/top pointer-events-none fixed right-0 left-0 z-[60] flex justify-center px-4 top-4 [--hidden-y:-120%] max-[861px]:top-auto max-[861px]:bottom-[calc(10px_+_env(safe-area-inset-bottom))] max-[861px]:[--hidden-y:120%] [transition:transform_280ms_cubic-bezier(0.23,1,0.32,1),opacity_200ms_ease-out] data-[hidden]:[transform:translateY(var(--hidden-y))] data-[hidden]:opacity-0 max-[861px]:px-3 max-[861px]:z-40 print:hidden"
 		>
-			<div
-				ref={barRef}
-				className="bar pointer-events-auto relative flex h-[60px] min-w-[640px] max-w-[calc(100vw-32px)] items-center justify-between gap-0 rounded-island border border-[color-mix(in_srgb,var(--ink)_14%,transparent)] bg-[var(--island-fill)] px-[7px] pl-[22px] shadow-[var(--island-shadow)] backdrop-blur-[8px] transition-[box-shadow,background-color] duration-200 ease-out group-data-[scrolled]/top:shadow-[var(--island-shadow-scrolled)] max-[861px]:h-14 max-[861px]:w-full max-[861px]:min-w-0 max-[861px]:px-3 max-[861px]:pl-4 dark:border-[color-mix(in_srgb,var(--ink)_18%,transparent)]"
-			>
+			<div className="bar pointer-events-auto relative flex h-[60px] min-w-[640px] max-w-[calc(100vw-32px)] items-center justify-between gap-0 rounded-island border border-[color-mix(in_srgb,var(--ink)_14%,transparent)] bg-[var(--island-fill)] px-[7px] pl-[22px] shadow-[var(--island-shadow)] backdrop-blur-[8px] transition-[box-shadow,background-color] duration-200 ease-out group-data-[scrolled]/top:shadow-[var(--island-shadow-scrolled)] max-[861px]:h-14 max-[861px]:w-full max-[861px]:min-w-0 max-[861px]:px-3 max-[861px]:pl-4 dark:border-[color-mix(in_srgb,var(--ink)_18%,transparent)]">
 				<a
 					href="#top"
 					className="brand inline-flex h-11 items-center gap-3 text-[15px] font-medium tracking-[-0.01em] text-ink max-[381px]:gap-2"
@@ -173,13 +167,10 @@ export function SiteHeader() {
 							key={item.href}
 							href={item.href}
 							onClick={onNavLinkClick}
-							className={cn(
-								buttonVariants({
-									variant: 'ghost',
-									size: 'nav',
-								}),
-								'text-small'
-							)}
+							className={buttonVariants({
+								variant: 'ghost',
+								size: 'nav',
+							})}
 						>
 							{item.label}
 						</a>
