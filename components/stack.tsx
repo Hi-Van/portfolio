@@ -1,5 +1,5 @@
 import { PxlKitIcon } from '@pxlkit/core';
-import { Scroll } from '@pxlkit/gamification';
+import { Potion } from '@pxlkit/gamification';
 import { SectionHead } from '@/components/primitives/section-head';
 import { Shell } from '@/components/primitives/shell';
 import { STACK_GROUPS, STACK_NOTE } from '@/content/stack';
@@ -14,7 +14,7 @@ export function Stack() {
 		>
 			<SectionHead
 				id="stack-title"
-				icon={<PxlKitIcon icon={Scroll} size={24} decorative />}
+				icon={<PxlKitIcon icon={Potion} size={24} decorative />}
 				label="Stack"
 				note={STACK_NOTE}
 			/>
