@@ -1,5 +1,5 @@
-import { PxlKitIcon } from '@pxlkit/core';
-import { Friends } from '@pxlkit/social';
+import { User } from 'pixelarticons/react';
+import { PIXEL_ICON_PROPS } from '@/components/icons';
 import { SectionHead } from '@/components/primitives/section-head';
 import { Shell } from '@/components/primitives/shell';
 import { ABOUT_FACTS, ABOUT_LABEL, ABOUT_NOTE } from '@/content/about';
@@ -14,7 +14,7 @@ export function About() {
 		>
 			<SectionHead
 				id="about-title"
-				icon={<PxlKitIcon icon={Friends} size={24} decorative />}
+				icon={<User {...PIXEL_ICON_PROPS} className="text-subtle" />}
 				label="About"
 				note={ABOUT_NOTE}
 			/>
