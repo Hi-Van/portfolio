@@ -1,16 +1,29 @@
 import { spawnSync } from 'node:child_process';
 
 const steps = [
-	['lint', 'node_modules/.bin/biome', ['check']],
-	['build', 'node_modules/.bin/next', ['build']],
+	[
+		'lint',
+		process.execPath,
+		['node_modules/@biomejs/biome/bin/biome', 'check'],
+	],
+	['build', process.execPath, ['node_modules/next/dist/bin/next', 'build']],
 	[
 		'typecheck',
-		'node_modules/.bin/tsc',
-		['--noEmit', '--incremental', 'false'],
+		process.execPath,
+		[
+			'node_modules/typescript/bin/tsc',
+			'--noEmit',
+			'--incremental',
+			'false',
+		],
 	],
 	['tokens', process.execPath, ['scripts/check-tokens.mjs']],
 	['artifacts', process.execPath, ['scripts/check-artifacts.mjs']],
-	['e2e', 'node_modules/.bin/playwright', ['test', '--project=chromium']],
+	[
+		'e2e',
+		process.execPath,
+		['node_modules/@playwright/test/cli.js', 'test', '--project=chromium'],
+	],
 ];
 
 for (const [name, command, args] of steps) {
