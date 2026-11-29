@@ -1,11 +1,10 @@
-import { Camera } from '@pxlkit/social';
-import { CloudSync } from '@pxlkit/ui';
+import { Layout, Server } from 'pixelarticons/react';
 
 export const STACK_NOTE = 'What I actually use.';
 
 export const STACK_GROUPS = [
 	{
-		icon: Camera,
+		icon: Layout,
 		label: 'Frontend',
 		items: [
 			'React',
@@ -17,7 +16,7 @@ export const STACK_GROUPS = [
 		],
 	},
 	{
-		icon: CloudSync,
+		icon: Server,
 		label: 'Backend and infrastructure',
 		items: [
 			'Java',
