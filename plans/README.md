@@ -14,7 +14,7 @@ were not run themselves.
 
 | # | Title | Severity | Status | Files |
 | --- | --- | --- | --- | --- |
-| 001 | Make the phone menu enter from the island bar | MEDIUM | TODO | `components/ui/popover.tsx`, `app/globals.css` |
+| 001 | Make the phone menu enter from the island bar | MEDIUM | SUPERSEDED | `components/ui/popover.tsx`, `app/globals.css` |
 | 002 | Crossfade the theme and menu glyph swaps | MEDIUM | TODO | new `components/icons/icon-swap.tsx`, `components/theme-toggle.tsx`, `components/site-header.tsx`, `app/globals.css`, `tests/e2e/theme.spec.ts` |
 | 003 | Give the island's icon buttons press feedback | LOW | TODO | `components/ui/button.tsx`, `components/site-header.tsx` |
 | 004 | Give the hero one quiet first-load entrance | LOW | TODO | `components/hero.tsx`, `app/globals.css` |
@@ -22,9 +22,13 @@ were not run themselves.
 Severity is the audit scale: HIGH is feel-breaking, MEDIUM is noticeably off, LOW is polish.
 004 is additive rather than corrective and carries its own abandon condition.
 
+001 is superseded: the popover it animates was replaced by the bottom drawer in
+`docs/superpowers/specs/2026-11-29-mobile-dock-drawer.md`, which also owns the docked island. 002 and
+003 still apply, and 004 remains optional.
+
 ## Execution order
 
-1. **001** — smallest real defect, and it introduces the shared `--ease-strong` token.
+1. **001** — superseded by the drawer; 002 now creates the shared `--ease-strong` token instead.
 2. **003** — three class edits, and it repairs the existing `line` press that currently snaps
    because Tailwind v4 compiles `scale-*` to the standalone `scale` property.
 3. **002** — the largest plan: one new component, three call sites, and the only plan that
@@ -63,5 +67,5 @@ Severity is the audit scale: HIGH is feel-breaking, MEDIUM is noticeably off, LO
 
 ## Status
 
-All four are `TODO`. Mark a plan `DONE` here when its verification passes, and record any
-deviation from the plan in that plan's file rather than silently changing it.
+001 is `SUPERSEDED`. 002, 003, and 004 remain `TODO`. Mark a plan `DONE` here when its verification
+passes, and record any deviation from the plan in that plan's file rather than silently changing it.

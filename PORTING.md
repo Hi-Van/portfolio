@@ -77,7 +77,7 @@ for the port's component names.
 | nav link | `.nav a` | 44px tall, 14px side padding | resting, active, hover, focus |
 | theme toggle, island | `button.icon-btn` | 44 by 44 | pressed |
 | menu button | `button.menu-btn` | 44 tall, phone only | open, closed |
-| mobile menu | `nav.nav[data-open]` | panel under the island | closed, open |
+| mobile menu | `nav#site-nav` | bottom sheet: paper, 10px top corners, handle, scrim | closed, open, swiping |
 | badge | `p.eyebrow` | 32px tall, one surface colour | wrapping below 360 |
 | name | `h1` | pixel face, 68 down to 38 | none |
 | deck | `p.hero__deck` | 19px lead, max 54ch | contains an inline `code` chip |
@@ -113,9 +113,14 @@ State lives on the document element as `data-theme="light|dark"`. Absent means f
 
 ### Mobile menu
 
-- `<button class="menu-btn">` toggles `data-open` on `#site-nav`, plus `aria-expanded` and the button's label.
-- It closes when a link inside is clicked, on `Escape` (focus returns to the button), and whenever the island hides.
-- The panel is only rendered on the phone breakpoint. It is opaque, because the page must never show through it.
+- `<button class="menu-btn">` toggles the menu and keeps `aria-expanded` and its open/close label.
+- The menu is a bottom drawer, not a panel under the island: a paper sheet with a 10px top radius, a
+  `line-strong` hairline on its top edge, a 36 by 4 handle, over a fixed black 28% scrim. On phones the island
+  docks to the bottom edge above the home indicator.
+- It closes when a link inside is clicked, on `Escape` (focus returns to the button), on the scrim, and on a
+  downward swipe of the handle.
+- It traps focus and locks the body scroll while open, and restores the previous scroll position when it closes.
+- The sheet is only rendered on the phone breakpoint. It is opaque, because the page must never show through it.
 
 ### Clock
 
@@ -190,7 +195,7 @@ Run these against the new build. They are the same checks the original was held 
 4. Control radii are 8px, chips 7px, the island 10px, and nothing is a pill.
 5. Zero requests to any origin other than your own. Check the network panel with a cold cache.
 6. The theme toggle survives a reload, and a dark OS with an explicit light choice stays light.
-7. The menu opens, closes on Escape, closes on link click, and never shows the page through the panel.
+7. The menu opens, closes on Escape, closes on link click, and never shows the page through the sheet.
 8. The clock reads New York time and the weekday disappears below 520 without the stamp wrapping to two lines above
    360.
 9. The island hides on scroll down, returns on scroll up, and never hides with the menu open.
@@ -219,7 +224,7 @@ contract; this section records where the framework rebuild had a choice to make 
   rendering.
 - **Tailwind v4 and shadcn on Base UI instead of importing `site.css`.** The prototype's custom properties
   are copied into `app/globals.css` and mapped through `@theme inline`; components are Tailwind utilities
-  plus four shadcn primitives on Base UI (`button`, `label`, `popover`, `switch`). `site.css` is not
+  plus four shadcn primitives on Base UI (`button`, `label`, `drawer`, `switch`). `site.css` is not
   imported. `app/foot-scene.css` is the only component CSS layer, because the scene mask and geometry have
   no utility equivalent. `cn` is shadcn's `cn` package, configured in `lib/utils.ts` with `createCn` from
   `cn/config` so the custom `text-*` size tokens stay in the font-size class group.
@@ -275,3 +280,7 @@ contract; this section records where the framework rebuild had a choice to make 
   built document, not counts: no `<symbol>` or sprite, no remote reference, allowed icon imports, the
   favicon, and the expected metadata. `scripts/sync-art.mjs` keeps its generator guard. Do not copy the
   counts back into the build check.
+- **The phone menu is a bottom sheet, a deliberate departure from the prototype.** The prototype hangs a
+  panel under the island. The port docks the island to the bottom edge on phones and opens a modal Base UI
+  drawer over a scrim instead, with a handle, focus trapping, body scroll lock, `Escape` returning focus to
+  the trigger, and swipe-to-dismiss.

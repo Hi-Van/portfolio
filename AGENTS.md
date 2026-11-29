@@ -38,7 +38,7 @@ runtime. This checkout is on `develop`; `master` is a different application with
 | `app/globals.css` | Tailwind import, `@theme inline` bridge, light and dark token ramps, base layer |
 | `app/foot-scene.css` | the only component CSS: footer scene geometry, mask, and print rules |
 | `app/icon.png` | favicon |
-| `components/site-header.tsx` | brand, desktop nav, theme toggle, Popover menu, floating island |
+| `components/site-header.tsx` | brand, desktop nav, theme toggle, drawer menu, floating island |
 | `components/hero.tsx`, `proof-band.tsx` | hero and the measured band |
 | `components/about.tsx`, `stack.tsx`, `work.tsx`, `work-row.tsx` | the content sections |
 | `components/footer.tsx` | identity, links, credits, inline scene |
@@ -46,7 +46,8 @@ runtime. This checkout is on `develop`; `master` is a different application with
 | `components/theme-toggle.tsx` | island icon button and phone switch row |
 | `components/use-theme.ts` | theme state, storage, OS listener |
 | `components/skip-link.tsx` | first focusable element, targets `main#main` |
-| `components/ui/` | shadcn on Base UI: `button`, `label`, `popover`, `switch` |
+| `components/ui/` | shadcn on Base UI: `button`, `label`, `drawer`, `switch` |
+| `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim |
 | `components/icons/` | base icon shell, generated nav mark and footer scene, and the library glyphs imported at their call sites |
 | `components/primitives/` | section head and shell |
 | `content/` | `site`, `about`, `stack`, and `work`: repeated structured copy, section notes, and labels |
@@ -183,10 +184,11 @@ reader and the deployed year stay at the build value until the next export. Both
 `iconLibrary`, so a future `shadcn add` defaults to Lucide. Replace any Lucide import with a glyph
 from `pixelarticons/react` or `@pxlkit/*` and keep `lucide-react` out of the dependency set.
 
-**The Popover is portaled.** Base UI renders the menu content outside the header, so a query scoped to
-`header` will not find it. Escape closes it and returns focus to the trigger, a link click closes it,
-and the island must not hide while it is open, for one second after a nav click, or while focus is
-inside the header.
+**The drawer is portaled.** Base UI renders the sheet outside the header, so a query scoped to `header`
+will not find it. Escape closes it and returns focus to the hamburger, a row click closes it, and the
+page scroll is locked while it is open. The header is `aria-hidden` and inert under the modal, and the
+island must not hide while it is open, for one second after a nav click, or while focus is inside the
+header.
 
 **`DESIGN.md` drifts silently.** The design linter cannot see `app/globals.css`. `scripts/check-tokens.mjs`
 is the only thing that catches a colour changed in one place and not the other, and `lint:design` catches

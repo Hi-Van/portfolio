@@ -1,6 +1,9 @@
 # 001 — Make the phone menu enter from the island bar
 
-- **Status**: TODO
+> **SUPERSEDED.** The popover this plan animates no longer exists; the phone menu is now the bottom
+> drawer specified in `docs/superpowers/specs/2026-11-29-mobile-dock-drawer.md`.
+
+- **Status**: SUPERSEDED
 - **Commit**: f965418
 - **Severity**: MEDIUM
 - **Category**: Physicality & origin

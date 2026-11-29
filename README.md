@@ -13,7 +13,7 @@ and `PORTING.md` is its port contract.
 | framework | Next.js 16.4.6 (App Router, `output: "export"`) |
 | UI | React 19.3.0, TypeScript 5 |
 | styling | Tailwind CSS 4.3.3 via `@tailwindcss/postcss` |
-| components | shadcn/ui on Base UI (`@base-ui/react` 1.9.0): `button`, `label`, `popover`, `switch` |
+| components | shadcn/ui on Base UI (`@base-ui/react` 1.9.0): `button`, `label`, `drawer`, `switch` |
 | icons | `pixelarticons` 2.4.2 and `@pxlkit/*` (core 1.4.0, ui 1.2.6, weather/social/gamification 1.2.5) |
 | class names | `cn` 0.5.2 with a custom type scale via `cn/config` in `lib/utils.ts` |
 | fonts | `next/font/google`: Geist Pixel and Instrument Sans, self-hosted at build time |
