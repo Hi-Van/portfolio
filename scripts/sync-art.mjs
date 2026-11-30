@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hasExecutableMarkup } from './art-guard.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const prototypePath = resolve(root, '../van-sirisouk-concept-2/index.html');
@@ -20,9 +21,6 @@ if (!existsSync(sourcePath)) {
 }
 
 const html = readFileSync(sourcePath, 'utf8');
-
-const DANGEROUS =
-	/<script\b|\son[a-z]+\s*=|javascript:|<foreignObject\b|<image\b/i;
 
 function innerMarkup(className) {
 	const pattern = new RegExp(
@@ -50,7 +48,7 @@ function inspect(label, markup, expectedRects) {
 		throw new Error(`${label}: inner markup contains a remote reference`);
 	}
 
-	if (DANGEROUS.test(markup)) {
+	if (hasExecutableMarkup(markup)) {
 		throw new Error(`${label}: inner markup contains executable markup`);
 	}
 

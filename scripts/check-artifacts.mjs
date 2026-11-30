@@ -5,6 +5,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hasExecutableMarkup } from './art-guard.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -36,8 +37,30 @@ const ART_WRAPPERS = [
 	'components/icons/footer-scene.tsx',
 ];
 
-const DANGEROUS =
-	/<script\b|\son[a-z]+\s*=|javascript:|<foreignObject\b|<image\b/i;
+check(
+	!hasExecutableMarkup('<rect x="1" y="2" />'),
+	'executable guard allows plain art'
+);
+check(
+	hasExecutableMarkup('<a/onclick="alert(1)">'),
+	'executable guard blocks slash-separated handlers'
+);
+check(
+	hasExecutableMarkup('<img/src=x/onerror="alert(1)">'),
+	'executable guard blocks img tags'
+);
+check(
+	hasExecutableMarkup('<use href="#mark" />'),
+	'executable guard blocks use elements'
+);
+check(
+	hasExecutableMarkup('<a href="java&#115;cript:alert(1)">'),
+	'executable guard blocks encoded javascript URLs'
+);
+check(
+	hasExecutableMarkup('<a href="java\tscript:alert(1)">'),
+	'executable guard blocks whitespace-split javascript URLs'
+);
 
 const navMarkup = read(NAV_MARKUP);
 const footerMarkup = read(FOOTER_MARKUP);
@@ -47,7 +70,10 @@ check(footerMarkup !== null, `${FOOTER_MARKUP} exists`);
 
 if (navMarkup !== null) {
 	check(!/<svg\b/i.test(navMarkup), 'nav mark holds inner markup only');
-	check(!DANGEROUS.test(navMarkup), 'nav mark holds no executable markup');
+	check(
+		!hasExecutableMarkup(navMarkup),
+		'nav mark holds no executable markup'
+	);
 }
 
 if (footerMarkup !== null) {
@@ -56,7 +82,7 @@ if (footerMarkup !== null) {
 		'footer scene holds inner markup only'
 	);
 	check(
-		!DANGEROUS.test(footerMarkup),
+		!hasExecutableMarkup(footerMarkup),
 		'footer scene holds no executable markup'
 	);
 }
