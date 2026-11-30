@@ -4,6 +4,14 @@ Orientation for coding agents working in this repository. The site is a static-e
 Router rebuild of the `van-sirisouk-concept-2` prototype. One route, five anchored regions, no server
 runtime. This checkout is on `develop`; `master` is a different application with unrelated history.
 
+## Workflow cost tiers
+
+Size the process to the diff. `T1 trivial` (≤ 20 lines, ≤ 2 files, no logic change) runs in the main
+session with no review agent; `T2 normal` gets one reviewer and one fix round; `T3 architectural`
+keeps full subagent-driven development. Full table and rules:
+`~/Projects/docs/workflow-cost-tiers.md`. These tiers override any process skill that would mandate
+more ceremony for a smaller change.
+
 ## Read order
 
 1. `AGENTS.md` (this file): the layout, the commands, and the rules that must not break.
