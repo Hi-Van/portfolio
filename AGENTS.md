@@ -6,11 +6,9 @@ runtime. This checkout is on `develop`; `master` is a different application with
 
 ## Workflow cost tiers
 
-Size the process to the diff. `T1 trivial` (≤ 20 lines, ≤ 2 files, no logic change) runs in the main
-session with no review agent; `T2 normal` gets one reviewer and one fix round; `T3 architectural`
-keeps full subagent-driven development. Full table and rules:
-`~/Projects/docs/workflow-cost-tiers.md`. These tiers override any process skill that would mandate
-more ceremony for a smaller change.
+Every change here is sized T1/T2/T3 before work starts. Read
+`~/Projects/docs/workflow-cost-tiers.md` before sizing one. When a process skill and that file
+disagree about how much process a change gets, that file wins.
 
 ## Read order
 
