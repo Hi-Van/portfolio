@@ -98,7 +98,7 @@ components:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.primary}"
     rounded: "{rounded.island}"
-    padding: "8px 12px 12px"
+    padding: "4px 12px 12px"
   button-outline:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.primary}"

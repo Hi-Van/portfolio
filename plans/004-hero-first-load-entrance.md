@@ -56,9 +56,10 @@ instead of appearing at once:
 /* biome-ignore-end lint/complexity/noImportantStyles: end of the reset */
 ```
 
-One sentence on the standing rule this has to coexist with: `PORTING.md:153` limits motion to
-colour, border, shadow and a 160ms ease-out; this plan is a one-time page entrance, not an
-interaction state, and it is the only addition of its kind on the page.
+When this plan ran, `PORTING.md:153` limited motion to colour, border, shadow and a 160ms ease-out.
+That line has since been removed, so this paragraph records the rule the plan worked under: this
+entrance is a one-time page entrance, not an interaction state, and it is the only addition of its
+kind on the page.
 
 ## Target
 

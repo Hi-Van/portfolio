@@ -48,7 +48,7 @@ Acceptance here is therefore: **Firefox 0 failures, WebKit no failures beyond th
 
 1. **The theme spec is the collision point.** Phase 2 rewrites its mobile test for the sheet; Phase 3 rewrites the same test for two mounted glyphs. If Phase 3's edit reintroduces a popover-only locator, the suite goes green against a menu that no longer exists.
 2. **Two glyphs means two `img` elements.** Phase 3 mounts both icons always. Any assertion counting images inside the theme control, in the sheet or the island, is stale.
-3. **The sheet's hidden sun must not animate.** Phase 3 must keep `playing={!reduced && dark}`; the sun is mounted in light mode at `opacity-0`.
+3. **The hidden sun must not animate.** Phase 3 must keep `playing={!reduced && light}`; in dark mode the sun is mounted at `opacity-0` and must run no frame loop.
 4. **Reduced motion must stay one frame, three ways.** The sheet (global duration collapse), the icon swap (same), and the hero (the added `transition-delay: 0ms`). Each phase's tests cover its own; the final pass checks all three together.
 5. **The drawer is the only 450ms surface.** If Phase 3 or 4 adds a 450ms duration anywhere else, the sheet stops reading as the exception.
 

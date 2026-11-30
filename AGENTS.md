@@ -48,7 +48,7 @@ runtime. This checkout is on `develop`; `master` is a different application with
 | `components/use-theme.ts` | theme state, storage, OS listener |
 | `components/skip-link.tsx` | first focusable element, targets `main#main` |
 | `components/ui/` | shadcn on Base UI: `button`, `label`, `drawer`, `switch` |
-| `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim; only `Drawer`, `DrawerContent`, and `DrawerTitle` are exported, and the other generated parts are deleted |
+| `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim; only `Drawer`, `DrawerContent`, and `DrawerTitle` are exported, and the other generated parts are no longer exported |
 | `components/icons/` | base icon shell, generated nav mark and footer scene, and the library glyphs imported at their call sites |
 | `components/primitives/` | section head and shell |
 | `content/` | `site`, `about`, `stack`, and `work`: repeated structured copy, section notes, and labels |
