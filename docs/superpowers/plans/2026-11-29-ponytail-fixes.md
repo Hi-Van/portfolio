@@ -387,6 +387,8 @@ git commit -m "fix: keep the island up on an anchor load and split the menu"
 
 Stop condition: if the navigation or axe tests fail twice after a genuine fix attempt, revert to the static import, keep the nav-size and dead-code changes, and report the measured chunk size.
 
+Ruling after review (2026-11-29): the anchor test and the load re-baseline were removed because neither could be verified, and the dynamic import was reverted under the stop condition. The task delivered the 15px nav and the dead-code removal. The hash-load hide and the lazy drawer stay open for the final report.
+
 ---
 
 ### Task 4: Merge the duplicated component blocks

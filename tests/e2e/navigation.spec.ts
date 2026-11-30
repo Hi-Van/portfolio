@@ -290,6 +290,16 @@ test.describe('navigation', () => {
 		await expect(page.locator('#site-nav')).toHaveCount(0);
 		await expect(trigger).not.toHaveAttribute('aria-controls');
 	});
+
+	test('the desktop nav links use the 15px nav size', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/');
+		const size = await page
+			.locator('.bar nav a')
+			.first()
+			.evaluate((el) => getComputedStyle(el).fontSize);
+		expect(size).toBe('15px');
+	});
 });
 
 test('the bar docks to the bottom on a phone and stays at the top on desktop', async ({
