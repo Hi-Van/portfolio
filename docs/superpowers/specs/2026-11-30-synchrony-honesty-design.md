@@ -45,8 +45,8 @@ other figure on the page.
    alerts service" and "Set the coding standards" claiming more than the LinkedIn entry does.
    Rejected: the owner called the whole row overblown, not just the title.
 3. **Change the title and note, and reword the two overreaching bullets (chosen).** Keeps the row's
-   measured values and stays close to the LinkedIn wording, including the on-boarding and
-   integration framing for the standards work.
+   measured values and stays close to the LinkedIn wording, including the new-channel integration
+   framing for the standards work.
 
 ## The copy
 
