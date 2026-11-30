@@ -70,7 +70,6 @@
 	--radius-chip: var(--r-chip);
 	--radius-island: var(--r-island);
 	--radius-secondary: var(--r-secondary);
-	--radius-surface: var(--r-surface);
 
 	--spacing-pad: var(--pad);
 	--spacing-section: var(--section);
@@ -106,9 +105,7 @@
 	--frame: 1080px;
 	--pad: 32px;
 	--section: 124px;
-	--row: 46px;
 
-	--r-surface: 14px;
 	--r-secondary: 6px;
 	--r-control: 8px;
 	--r-chip: 7px;

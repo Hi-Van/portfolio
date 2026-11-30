@@ -450,31 +450,20 @@ git commit -m "refactor: single home for the email, the theme glyph, and the pro
 
 ---
 
-### Task 5: Drop the unused font and the dead tokens
+### Task 5: Drop the dead tokens
 
 **Files:**
-- Modify: `app/layout.tsx:16-21`
 - Modify: `app/globals.css:73,109,111`
 
 **Interfaces:**
 - Consumes: nothing.
 - Produces: nothing.
 
-- [ ] **Step 1: Record the before measurement**
-
-Run: `Get-ChildItem out\_next\static\media -Filter *.woff2 | Measure-Object Length -Sum`
-
-Write the total in the report. Expect about 108 KB.
-
-- [ ] **Step 2: Remove the italic face**
-
-Delete `style: ['normal', 'italic'],` from the `Instrument_Sans` call. Leave `display: 'swap'` and the variable.
-
-- [ ] **Step 3: Delete the three dead tokens**
+- [ ] **Step 1: Delete the three dead tokens**
 
 Delete `--radius-surface: var(--r-surface);` (line 73), `--row: 46px;` (line 109), and `--r-surface: 14px;` (line 111). Leave the shadcn colour aliases: they are the scaffold for a future `shadcn add`.
 
-- [ ] **Step 4: Verify**
+- [ ] **Step 2: Verify**
 
 ```powershell
 npm run build; npx tsc --noEmit --incremental false
@@ -482,24 +471,22 @@ npm run build; npx tsc --noEmit --incremental false
 
 Expected: build succeeds, typecheck exits 0.
 
-- [ ] **Step 5: Record the after measurement**
-
-Run the same command as Step 1. Expect about 66 KB. If a token turns out to be load-bearing, restore that one line and report which.
-
-- [ ] **Step 6: Run the footer and layout specs**
+- [ ] **Step 3: Run the footer and layout specs**
 
 ```powershell
 npx playwright test tests/e2e/footer.spec.ts tests/e2e/layout.spec.ts --project=chromium
 ```
 
-Expected: 0 failures. This proves the italic removal did not change layout.
+Expected: 0 failures.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
-git add app/layout.tsx app/globals.css
-git commit -m "perf: drop the unused italic face and the dead tokens"
+git add app/globals.css
+git commit -m "chore: drop the dead radius and row tokens"
 ```
+
+Ruling after review (2026-11-29): the brief's italic-face removal was withdrawn. The face is used by three footer labels and `MANIFEST.txt` records real italics at 12px as deliberate. The audit finding is withdrawn. The task delivered the three token deletions only.
 
 ---
 
