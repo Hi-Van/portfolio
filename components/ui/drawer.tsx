@@ -6,8 +6,9 @@
 // - The popup's top corners take the 10px island radius and its easing matches
 //   the overlay's drawer curve.
 // - The swipe handle is 36 by 4 in line-strong.
-// - Only Drawer, DrawerContent, and DrawerTitle are exported; the other
-//   generated parts are deleted.
+// - Only Drawer, DrawerContent, and DrawerTitle are exported; the unused
+//   generated parts are deleted, and DrawerPortal, DrawerOverlay, and
+//   DrawerSwipeHandle stay internal.
 // - All of it is otherwise applied at the call site.
 
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer';

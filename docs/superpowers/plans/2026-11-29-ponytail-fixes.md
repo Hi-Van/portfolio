@@ -670,6 +670,8 @@ git add AGENTS.md
 git commit -m "docs: record the gate and browser results"
 ```
 
+Ruling after review (2026-11-29): the recorded WebKit run failed 6 of 95, not the one skip-link failure this task expected. The extra five are the same Tab-order limitation in this Windows WebKit build: the tests are correct, no code changed, and the result is recorded in the `AGENTS.md` State section.
+
 ---
 
 ### Task 9: Finish

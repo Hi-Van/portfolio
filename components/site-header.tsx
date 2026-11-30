@@ -41,7 +41,6 @@ export function SiteHeader() {
 	const [open, setOpen] = useState(false);
 
 	const headerRef = useRef<HTMLElement>(null);
-	const menuButtonRef = useRef<HTMLButtonElement>(null);
 
 	const openRef = useRef(false);
 	const lastYRef = useRef(0);
@@ -181,7 +180,6 @@ export function SiteHeader() {
 					<ThemeToggle theme={theme} onToggle={toggle} />
 
 					<Button
-						ref={menuButtonRef}
 						type="button"
 						variant="ghost"
 						size="icon"
