@@ -52,6 +52,13 @@ export async function openWithTheme(
 	await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
 
+/** Wait for the hero's entrance transitions to settle before auditing. */
+export async function waitForHeroEntrance(page: Page): Promise<void> {
+	for (const selector of ['.eyebrow', '.hero__deck', '.hero__actions']) {
+		await expect(page.locator(selector)).toHaveCSS('opacity', '1');
+	}
+}
+
 /**
  * Boxes for every matching element that is actually rendered. Off-screen
  * fixed elements still count: the skip link is measured once it is focused.

@@ -1,6 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { openAt, openWithTheme, pressTab } from './helpers';
+import {
+	openAt,
+	openWithTheme,
+	pressTab,
+	waitForHeroEntrance,
+} from './helpers';
 
 const HEIGHT = 900;
 
@@ -13,6 +18,8 @@ type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
 
 /** Fail on the violations that make the page unusable, not on polish. */
 async function expectNoSeriousViolations(page: Page) {
+	await waitForHeroEntrance(page);
+
 	const results = await new AxeBuilder({
 		page: page as unknown as AxePage,
 	})
