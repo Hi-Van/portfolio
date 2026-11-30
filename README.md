@@ -88,11 +88,19 @@ export is stale: rebuild and redeploy.
 
 ## Static deployment
 
-`out/` is the artifact. Upload it to any static host; nothing else is required. `trailingSlash: true`
-is set in `next.config.ts`, so the entry document is `out/index.html` and the page is served at `/`.
-`out/`, `.next/`, `node_modules/`, and the test reports are gitignored; commit source, not the export.
-Because the clock reading and the year are baked in, the deployed copy does not roll over on its own;
-rebuild to refresh them.
+`out/` is the artifact. `trailingSlash: true` is set in `next.config.ts`, so the entry document is
+`out/index.html` and the page is served at `/`. `out/`, `.next/`, `node_modules/`, and the test
+reports are gitignored; commit source, not the export.
+
+`master` is production. A push to `master` runs the check job and then the deploy job in
+`.github/workflows/check.yml`. The deploy job downloads the `out/` artifact from the check job, adds
+`.nojekyll`, and force-pushes it to the root of the `gh-pages` branch. `public/CNAME` carries
+`vansiriso.uk`, so the custom domain survives each deploy. Pages serves the branch at
+`https://vansiriso.uk/`.
+
+Because the clock reading and the year are baked in, the deployed copy does not roll over on its own.
+Re-run the check workflow on `master` to rebuild and publish a fresh reading. The pre-cutover
+`gh-pages` build is at tag `archive/gh-pages-2024`.
 
 The build assumes the origin root. A deployment under a subpath (for example
 `https://example.com/portfolio/`) is not configured by default: set `basePath` and `assetPrefix` in
@@ -193,13 +201,18 @@ build-time values, and font tests.
 the prototype by `scripts/sync-art.mjs`. `assets/icons/ICONS.txt` describes the prototype's sprite and
 icon choices and is likewise a record, not the port's implementation.
 
-Work lives on `develop`. `master` is a different, unrelated application with its own history; do not
-merge the branches or commit port work to `master`.
+Work lands on `develop`. `master` is production: a push to it runs the gate and publishes the site.
+The pre-cutover `web/` application is at tag `archive/master-web-app`.
 
 ## CI
 
-`.github/workflows/check.yml` runs on pushes and pull requests: Node 22, `npm ci`, Playwright
-Chromium, Firefox, and WebKit with system dependencies, `npm run lint:design` with the local pinned
-binary, `npm run check` (which runs the Chromium suite), then `npx playwright test --project=firefox
---project=webkit`. The job needs network access for `npm ci`, `npx playwright install`, and the
-build-time font download.
+`.github/workflows/check.yml` runs on pushes to `develop` and `master`, and on pull requests: Node 22,
+`npm ci`, Playwright Chromium, Firefox, and WebKit with system dependencies, `npm run lint:design`
+with the local pinned binary, `npm run check` (which runs the Chromium suite), then
+`npx playwright test --project=firefox --project=webkit`. The job needs network access for `npm ci`,
+`npx playwright install`, and the build-time font download.
+
+On a push to `master`, the check job uploads `out/` as the `site` artifact, and the deploy job
+publishes it to `gh-pages`. The deploy job requests `contents: write`, uses the job's
+`GITHUB_TOKEN`, and runs in a `pages` concurrency group that queues rather than cancels. A failed
+check leaves `gh-pages` untouched.

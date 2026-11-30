@@ -215,8 +215,9 @@ room for 20px, use 20px rather than a heavier weight; the face has no bold.
 
 ## Port decisions
 
-The port lives in this repository at the root, on the `develop` branch. The sections above remain the
-contract; this section records where the framework rebuild had a choice to make and what it chose.
+The port lives in this repository at the root. `develop` is the integration branch and `master` is
+production. The sections above remain the contract; this section records where the framework rebuild
+had a choice to make and what it chose.
 
 - **Next.js App Router with static export.** One route, `app/page.tsx`, with the five regions in the
   prototype's order. `next.config.ts` sets `output: "export"` and `trailingSlash: true`, so `next build`

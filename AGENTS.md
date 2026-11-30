@@ -2,7 +2,8 @@
 
 Orientation for coding agents working in this repository. The site is a static-exported Next.js App
 Router rebuild of the `van-sirisouk-concept-2` prototype. One route, five anchored regions, no server
-runtime. This checkout is on `develop`; `master` is a different application with unrelated history.
+runtime. `develop` is the integration branch; `master` is production and publishes `out/` to the
+`gh-pages` branch on every push.
 
 ## Workflow cost tiers
 
@@ -148,6 +149,7 @@ Break one of these and the change is wrong even if it looks right.
 | the nav mark or footer scene | the prototype, then `node scripts/sync-art.mjs`; never edit the generated modules by hand |
 | an icon | import it from `pixelarticons/react` or the `@pxlkit/*` package in the component that renders it; `components/icons/index.tsx` is only the shell for custom SVG |
 | what the gate checks | `scripts/check.mjs`, `scripts/check-tokens.mjs`, `scripts/check-artifacts.mjs` |
+| deployment and the custom domain | `.github/workflows/check.yml`, `public/CNAME` |
 | why something is the way it is | append to `MANIFEST.txt`; do not rewrite the existing record |
 
 ## Traps
@@ -213,9 +215,10 @@ rejected directions and is never the reference; the reference is the current cod
 `assets/` is provenance, not a second source of truth either: regenerate inline art rather than editing
 the generated module or the copied SVG by hand.
 
-**`develop` and `master` are unrelated.** They have no merge base. `develop` is this port; `master` is
-the existing production portfolio under `web/`. Never merge, rebase, or cherry-pick between them, and
-never commit port work to `master`.
+**`master` is production.** The 2026-11-30 cutover merged `develop` into `master` with the `ours`
+strategy, so the two branches share a history and the same tree. A push to `master` runs the check
+job, then the deploy job, which publishes `out/` to `gh-pages` for `vansiriso.uk`. The pre-cutover
+`web/` app is at tag `archive/master-web-app`; it is not in the current tree.
 
 ## State
 
@@ -224,3 +227,7 @@ drawer, and shipped the icon-swap, press, and hero entrance motion. On 2026-11-2
 passed: lint, build, typecheck, tokens, artifacts, and all 95 Chromium tests. `npm run test:browsers`
 passed on Firefox (95) and failed 6 of 95 on WebKit: the skip-link test and five more tests that Tab
 to links, which this WebKit build does not reach.
+
+On 2026-11-30, `master` became the port's production branch. The pre-cutover `web/` app is at tag
+`archive/master-web-app`, and the 2024 `gh-pages` build is at tag `archive/gh-pages-2024`. A push to
+`master` runs the check job and then publishes `out/` to `gh-pages` for `vansiriso.uk`.
