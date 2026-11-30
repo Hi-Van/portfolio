@@ -1,5 +1,7 @@
 import { GithubSolid, Linkedin, MailSharp } from 'pixelarticons/react';
 
+export const EMAIL = 'contact@vansiriso.uk';
+
 export const SITE = {
 	nameSegments: [
 		{ text: 'Van', mark: true },
@@ -8,7 +10,7 @@ export const SITE = {
 		{ text: 'irisouk', mark: false },
 		{ text: '.', mark: true },
 	],
-	email: 'contact@vansiriso.uk',
+	email: EMAIL,
 	location: 'New York',
 	nav: [
 		{ label: 'About', href: '#about' },
@@ -30,7 +32,7 @@ export const SITE = {
 		},
 		{
 			label: 'Email',
-			href: 'mailto:contact@vansiriso.uk',
+			href: `mailto:${EMAIL}`,
 			icon: MailSharp,
 			rel: undefined,
 		},

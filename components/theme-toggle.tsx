@@ -14,16 +14,34 @@ type ThemeControlProps = {
 	onToggle: () => void;
 };
 
+function ThemeGlyph({ theme }: { theme: Theme | null }) {
+	const reduced = useReducedMotion();
+	const light = theme === 'light';
+
+	return (
+		<IconSwap
+			active={light}
+			off={<PxlKitIcon icon={Moon} size={24} decorative />}
+			on={
+				<AnimatedPxlKitIcon
+					icon={PulsingSun}
+					size={24}
+					decorative
+					playing={!reduced && light}
+				/>
+			}
+		/>
+	);
+}
+
 /**
  * The island's theme button shows the theme that is currently applied: the sun
  * in light, the moon in dark. The label still names the action. Before the
  * theme resolves the control shows the static moon so it claims no theme.
  */
 export function ThemeToggle({ theme, onToggle }: ThemeControlProps) {
-	const reduced = useReducedMotion();
 	const known = theme !== null;
 	const dark = theme === 'dark';
-	const light = theme === 'light';
 
 	return (
 		<Button
@@ -42,18 +60,7 @@ export function ThemeToggle({ theme, onToggle }: ThemeControlProps) {
 			data-theme-toggle=""
 			onClick={onToggle}
 		>
-			<IconSwap
-				active={light}
-				off={<PxlKitIcon icon={Moon} size={24} decorative />}
-				on={
-					<AnimatedPxlKitIcon
-						icon={PulsingSun}
-						size={24}
-						decorative
-						playing={!reduced && light}
-					/>
-				}
-			/>
+			<ThemeGlyph theme={theme} />
 		</Button>
 	);
 }
@@ -67,24 +74,11 @@ export function ThemeSwitch({
 	onToggle,
 	id = 'theme-switch',
 }: ThemeControlProps & { id?: string }) {
-	const reduced = useReducedMotion();
 	const dark = theme === 'dark';
-	const light = theme === 'light';
 
 	return (
 		<div className="flex h-12 w-full items-center gap-2.5 border-t border-line px-3.5">
-			<IconSwap
-				active={light}
-				off={<PxlKitIcon icon={Moon} size={24} decorative />}
-				on={
-					<AnimatedPxlKitIcon
-						icon={PulsingSun}
-						size={24}
-						decorative
-						playing={!reduced && light}
-					/>
-				}
-			/>
+			<ThemeGlyph theme={theme} />
 			<Label
 				htmlFor={id}
 				className="flex-1 text-nav font-medium text-ink"

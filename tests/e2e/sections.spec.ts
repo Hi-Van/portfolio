@@ -121,4 +121,15 @@ test.describe('sections', () => {
 		expect(figuresPerRow).toEqual([3, 3, 2, 3, 3]);
 		expect(emptyPerRow).toEqual([1, 0, 1, 0, 0]);
 	});
+
+	test('the hero email link and the footer mail link share one address', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		const hero = await page
+			.getByRole('link', { name: 'Email' })
+			.getAttribute('href');
+		const footer = await page.locator('a.foot__mail').getAttribute('href');
+		expect(hero).toBe(footer);
+	});
 });
