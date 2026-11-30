@@ -106,7 +106,7 @@ test('headings: one h1, the section h2s, the work h3s and the labels', async ({
 	await expect(page.locator('#work h3')).toHaveText([
 		'Software Engineer II, Growth',
 		'Software Engineer, Merchant Tools',
-		'Software Engineer, Account Services',
+		'Software Engineer Intern, Account Services',
 		'Software Engineer Intern, AI T&C',
 		'System Engineer Intern',
 	]);

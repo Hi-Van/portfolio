@@ -67,13 +67,13 @@ test.describe('sections', () => {
 		const work = page.locator('#work');
 
 		await expect(work.locator('.section__note')).toHaveText(
-			'Three roles and two internships, 2021 to now.'
+			'Two roles and three internships, 2021 to now.'
 		);
 		await expect(work.locator('.row')).toHaveCount(5);
 		await expect(work.locator('.row__title')).toHaveText([
 			'Software Engineer II, Growth',
 			'Software Engineer, Merchant Tools',
-			'Software Engineer, Account Services',
+			'Software Engineer Intern, Account Services',
 			'Software Engineer Intern, AI T&C',
 			'System Engineer Intern',
 		]);

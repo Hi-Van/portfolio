@@ -16,7 +16,7 @@ export type WorkRowData = {
 	items: { figure?: string; figureLabel?: string; text: string }[];
 };
 
-export const WORK_NOTE = 'Three roles and two internships, 2021 to now.';
+export const WORK_NOTE = 'Two roles and three internships, 2021 to now.';
 
 // ponytail: "to now" is copy, not a computed date. Edit it when the role
 // changes. Upgrade: derive the end date from a start date and a current flag.
@@ -76,13 +76,13 @@ export const WORK_ROWS: WorkRowData[] = [
 		org: 'Synchrony',
 		city: 'Stamford, Connecticut',
 		icon: CreditCard,
-		title: 'Software Engineer, Account Services',
+		title: 'Software Engineer Intern, Account Services',
 		dates: 'Sep 2022 to May 2023',
 		items: [
 			{
 				figure: '1M+',
 				figureLabel: 'accounts',
-				text: 'Wrote the alerts service. It reads Kafka topics and sends the notifications.',
+				text: 'Implemented the alerts service that processes Kafka messages and distributes notifications.',
 			},
 			{
 				figure: '30%',
@@ -90,7 +90,7 @@ export const WORK_ROWS: WorkRowData[] = [
 				text: 'Built a Java SDK that tests the alerts API from internal applications.',
 			},
 			{
-				text: 'Set the coding standards that later notification channels build on, during the refactor.',
+				text: 'Established coding standards and simplified how new notification channels integrate during the notification system refactor.',
 			},
 		],
 	},
