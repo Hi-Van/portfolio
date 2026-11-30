@@ -6,6 +6,11 @@
 - **Category**: Missed opportunities (state change teleports) + cohesion
 - **Estimated scope**: 5 files, ~110 lines (1 new component, 2 call sites, 1 token, 1 test file)
 
+> **As-built deviation (2026-11-29):** the shipped polarity is
+> `active={light}` and `playing={!reduced && light}`. The sun is the visible
+> glyph in light and the moon is visible in dark. The plan below is corrected
+> to match; the earlier draft used `active={dark}`.
+
 ## Problem
 
 Three icon controls swap one 24px glyph for another by re-rendering on a boolean. The glyph that
@@ -98,8 +103,8 @@ glyphs carry the same rule:
 - the class set for `opacity-100 scale-100` declares `duration-150`
 - the class set for `opacity-0 scale-90` declares `duration-100`
 
-Going light → dark, the sun's destination is visible (150ms) and the moon's destination is hidden
-(100ms). Going dark → light, the moon's destination is visible (150ms) and the sun's destination is
+Going light → dark, the moon's destination is visible (150ms) and the sun's destination is hidden
+(100ms). Going dark → light, the sun's destination is visible (150ms) and the moon's destination is
 hidden (100ms). Both directions get the same asymmetry with no JavaScript and no direction state.
 
 ### The component — new file `components/icons/icon-swap.tsx`
@@ -160,8 +165,8 @@ Resulting DOM in the light state (for the reviewer to compare against):
 
 ```html
 <span data-slot="icon-swap" aria-hidden="true" class="relative inline-flex size-6 items-center justify-center">
-  <span data-glyph="off" class="… transition-[opacity,scale] ease-strong [scale:1] opacity-100 duration-150">moon</span>
-  <span data-glyph="on"  class="… transition-[opacity,scale] ease-strong [scale:0.9] opacity-0 duration-100">sun</span>
+  <span data-glyph="off" class="… transition-[opacity,scale] ease-strong [scale:0.9] opacity-0 duration-100">moon</span>
+  <span data-glyph="on"  class="… transition-[opacity,scale] ease-strong [scale:1] opacity-100 duration-150">sun</span>
 </span>
 ```
 
@@ -188,14 +193,14 @@ Notes on the markup:
 
 ```tsx
 			<IconSwap
-				active={dark}
+				active={light}
 				off={<PxlKitIcon icon={Moon} size={24} decorative />}
 				on={
 					<AnimatedPxlKitIcon
 						icon={PulsingSun}
 						size={24}
 						decorative
-						playing={!reduced && dark}
+						playing={!reduced && light}
 					/>
 				}
 			/>
@@ -203,8 +208,8 @@ Notes on the markup:
 
 **`components/theme-toggle.tsx` — phone switch row** (replaces lines 70-79): the identical block.
 
-`active={dark}` is what preserves the neutral state: `useTheme` reports `theme: null` until the
-layout effect reads the applied attribute, `dark` is `theme === 'dark'`, so the neutral first render
+`active={light}` is what preserves the neutral state: `useTheme` reports `theme: null` until the
+layout effect reads the applied attribute, `light` is `theme === 'light'`, so the neutral first render
 puts the static moon in front and the sun at `opacity-0`. The island keeps `aria-pressed` only once
 `known`, and the phone `Switch` keeps rendering unchecked. No theme semantics change.
 
@@ -220,17 +225,17 @@ puts the static moon in front and the sun at `opacity-0`. The island keeps `aria
 
 ### The frame-loop constraint (read this before writing the call sites)
 
-`AnimatedPxlKitIcon` used to exist in the DOM only while dark. Both glyphs now stay mounted, so in
-light mode a sun is sitting in the DOM at `opacity-0`. It must not animate there. Pass
-**`playing={!reduced && dark}`** — the sun is mounted always, plays only in dark and only when
+`AnimatedPxlKitIcon` used to exist in the DOM only while light. Both glyphs now stay mounted, so in
+dark mode a sun is sitting in the DOM at `opacity-0`. It must not animate there. Pass
+**`playing={!reduced && light}`** — the sun is mounted always, plays only in light and only when
 reduced motion is off. In `@pxlkit/core` 1.4.0 (`package.json:22`), `AnimatedPxlKitIcon` drives its
 frames from a layout effect, and `shouldPlay()` returns false whenever `playing` is `false`, which
 stops the interval clock. Dependencies are not installed in this checkout, so confirm the exact call
 in `node_modules/@pxlkit/core/dist/index.js` after `npm ci`. A hidden icon runs no frame loop and
 holds frame 0.
 
-This also means the sun's frost-frame reads: in dark with reduced motion, `playing` is false and the
-sun holds its first frame, exactly as today.
+This also means the sun's frost-frame reads: in light with reduced motion, `playing` is false and the
+visible sun holds its first frame, exactly as today.
 
 ### `PORTING.md` line 153
 
@@ -291,7 +296,7 @@ reason — this plan does not change it.
 
 4. **Rewire the phone switch row.** In the same file, replace lines 70-79 (the identical
    `{dark ? … : …}` block at the top of the `ThemeSwitch` row) with the same `IconSwap` call,
-   including `playing={!reduced && dark}`. Nothing else in that row changes — the `Label`,
+   including `playing={!reduced && light}`. Nothing else in that row changes — the `Label`,
    the `Switch` and its `data-theme-toggle` stay exactly as they are.
 
 5. **Rewire the menu button.** In `components/site-header.tsx`, add
@@ -369,7 +374,7 @@ reason — this plan does not change it.
 - **Do NOT give the swap container `data-slot="icon"`** — `tests/e2e/theme.spec.ts` asserts that
   count is 0.
 - **Do NOT set `playing={!reduced}` on the sun.** A hidden icon must not run a frame loop; it is
-  `playing={!reduced && dark}`.
+  `playing={!reduced && light}`.
 - **Do NOT add a dependency**, and do not hand-inline any SVG in the new component — leave the
   glyphs to `pixelarticons/react` and `@pxlkit/*`.
 - **Do NOT add `dark:` utilities** for this. Both glyphs are always mounted; the token ramp and the
@@ -403,12 +408,12 @@ reason — this plan does not change it.
   - Look at the swap at 200% zoom on a 1x display: the 0.9 scale of pixel art is a small step, not
     a wobble. If it reads as blurry, do not enlarge the scale range — it is capped at 0.9 on
     purpose.
-  - Turn the theme to light and watch the Performance panel for ~3s with the sun hidden: no
-    interval/rAF work from the sun. Or read the call site: `playing={!reduced && dark}`. Then
-    confirm the sun does animate in dark.
+  - Turn the theme to dark and watch the Performance panel for ~3s with the sun hidden: no
+    interval/rAF work from the sun. Or read the call site: `playing={!reduced && light}`. Then
+    confirm the sun does animate in light.
   - Enable reduced motion (DevTools → Rendering → Emulate `prefers-reduced-motion: reduce`) and
-    confirm the swap is instant in both directions and that the sun holds frame 0 while dark.
-  - Reload with the OS in dark and an explicit dark choice stored: the icon resolves from moon to
+    confirm the swap is instant in both directions and that the sun holds frame 0 while light.
+  - Reload with the OS in light and an explicit light choice stored: the icon resolves from moon to
     sun once, over the same 150ms. That is the neutral→resolved transition, it is not a bug, and it
     must not be "fixed" with keyframes or a mount guard.
 - **Done when**: no glyph appears or disappears in a single painted frame in either direction, the
