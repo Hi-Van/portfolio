@@ -2,7 +2,7 @@ name: check
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, master]
   pull_request:
 
 jobs:
@@ -44,3 +44,43 @@ jobs:
 
       - name: Run Firefox and WebKit
         run: npx playwright test --project=firefox --project=webkit
+
+      - name: Upload the export
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: out
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    timeout-minutes: 10
+    steps:
+      - name: Download the export
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: out
+
+      - name: Publish to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          touch out/.nojekyll
+          cd out
+          git init --quiet
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --allow-empty -m "Deploy ${GITHUB_SHA}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
