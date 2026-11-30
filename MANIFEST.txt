@@ -499,3 +499,11 @@ Tools are attributed, not just named: DeepSeek, Hermes Agent and OpenCode are li
 already were. Credit links stay inline (`min-height: 0`), so they are word-sized rather than 44px targets; that is
 deliberate for a credit line and matches the two asset credits that came before them. That override needs to
 out-specify `.foot a` (hence `.foot .foot__credit a`), which otherwise inflated every credit line to a 44px box.
+
+Copy correction, 2026-11-30
+  Synchrony is a nine-month internship (Sep 2022 to May 2023), per the LinkedIn entry, not a full
+  Software Engineer role. The résumé-first reading recorded above is superseded. The row now reads
+  Software Engineer Intern, Account Services, and the work note counts two roles and three
+  internships. The alerts bullet says the service was implemented rather than written, and the
+  standards bullet keeps LinkedIn's on-boarding and new-channel integration framing instead of
+  claiming org-wide standards. The 1,000,000+ accounts and 30% figures are unchanged.

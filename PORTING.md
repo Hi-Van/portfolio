@@ -54,9 +54,9 @@ Current values, so the port can be verified against them:
 - Facts: Currently, Experience, Focus, Based in, Education.
 - Stack: Frontend, then Backend and infrastructure.
 - Work rows: Software Engineer II Growth at Atlassian (Jun 2025 to now), Software Engineer Merchant Tools at Walmart
-  Global Tech (Aug 2023 to May 2025), Software Engineer Account Services at Synchrony (Sep 2022 to May 2023),
-  Software Engineer Intern AI T&C at Meta (May 2022 to Aug 2022), System Engineer Intern at Edgewell Personal Care
-  (May 2021 to Jul 2021). Three of the five carry figures; two carry none.
+  Global Tech (Aug 2023 to May 2025), Software Engineer Intern Account Services at Synchrony (Sep 2022 to May
+  2023), Software Engineer Intern AI T&C at Meta (May 2022 to Aug 2022), System Engineer Intern at Edgewell
+  Personal Care (May 2021 to Jul 2021). All five rows carry at least one figure.
 - Hero deck names the current role. The email address is `contact@vansiriso.uk`, and the résumé link is a `mailto:`
   with a subject line, not a file.
 
