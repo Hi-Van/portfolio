@@ -67,13 +67,13 @@ test.describe('sections', () => {
 		const work = page.locator('#work');
 
 		await expect(work.locator('.section__note')).toHaveText(
-			'Three roles and two internships, 2021 to now.'
+			'Two roles and three internships, 2021 to now.'
 		);
 		await expect(work.locator('.row')).toHaveCount(5);
 		await expect(work.locator('.row__title')).toHaveText([
 			'Software Engineer II, Growth',
 			'Software Engineer, Merchant Tools',
-			'Software Engineer, Account Services',
+			'Software Engineer Intern, Account Services',
 			'Software Engineer Intern, AI T&C',
 			'System Engineer Intern',
 		]);
@@ -120,6 +120,14 @@ test.describe('sections', () => {
 		expect(itemsPerRow).toEqual([4, 3, 3, 3, 3]);
 		expect(figuresPerRow).toEqual([3, 3, 2, 3, 3]);
 		expect(emptyPerRow).toEqual([1, 0, 1, 0, 0]);
+
+		await expect(work.locator('.row').nth(2).locator('.item p')).toHaveText(
+			[
+				'Implemented the alerts service that processes Kafka messages and distributes notifications.',
+				'Built a Java SDK that tests the alerts API from internal applications.',
+				'Established coding standards and simplified how new notification channels integrate during the notification system refactor.',
+			]
+		);
 	});
 
 	test('the hero email link and the footer mail link share one address', async ({
