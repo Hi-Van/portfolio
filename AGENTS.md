@@ -2,8 +2,8 @@
 
 Orientation for coding agents working in this repository. The site is a static-exported Next.js App
 Router rebuild of the `van-sirisouk-concept-2` prototype. One route, five anchored regions, no server
-runtime. `develop` is the integration branch; `master` is production and publishes `out/` to the
-`gh-pages` branch on every push.
+runtime. `develop` is the integration branch; `master` is production and, after a passing check,
+publishes `out/` to the `gh-pages` branch on every push.
 
 ## Workflow cost tiers
 
@@ -75,7 +75,7 @@ disagree about how much process a change gets, that file wins.
 | `PORTING.md` | the port contract plus this port's decisions |
 | `next.config.ts` | `output: "export"`, `trailingSlash: true`, strict mode |
 | `package.json`, `package-lock.json` | scripts and pinned dependencies; `engines.node` is `>=22` |
-| `.github/workflows/check.yml` | CI: Node 22, `npm ci`, Chromium, Firefox, WebKit, design lint, the gate |
+| `.github/workflows/check.yml` | CI: Node 22, `npm ci`, Chromium, Firefox, WebKit, design lint, the gate, and the `gh-pages` deploy |
 | `components.json`, `biome.json`, `tsconfig.json`, `postcss.config.mjs`, `playwright.config.ts` | tooling |
 
 ## Commands
@@ -217,8 +217,8 @@ the generated module or the copied SVG by hand.
 
 **`master` is production.** The 2026-11-30 cutover merged `develop` into `master` with the `ours`
 strategy, so the two branches share a history and the same tree. A push to `master` runs the check
-job, then the deploy job, which publishes `out/` to `gh-pages` for `vansiriso.uk`. The pre-cutover
-`web/` app is at tag `archive/master-web-app`; it is not in the current tree.
+job and then, if it passes, the deploy job, which publishes `out/` to `gh-pages` for `vansiriso.uk`.
+The pre-cutover `web/` app is at tag `archive/master-web-app`; it is not in the current tree.
 
 ## State
 
@@ -230,4 +230,4 @@ to links, which this WebKit build does not reach.
 
 On 2026-11-30, `master` became the port's production branch. The pre-cutover `web/` app is at tag
 `archive/master-web-app`, and the 2024 `gh-pages` build is at tag `archive/gh-pages-2024`. A push to
-`master` runs the check job and then publishes `out/` to `gh-pages` for `vansiriso.uk`.
+`master` runs the check job and then, if it passes, publishes `out/` to `gh-pages` for `vansiriso.uk`.

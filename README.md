@@ -92,7 +92,7 @@ export is stale: rebuild and redeploy.
 `out/index.html` and the page is served at `/`. `out/`, `.next/`, `node_modules/`, and the test
 reports are gitignored; commit source, not the export.
 
-`master` is production. A push to `master` runs the check job and then the deploy job in
+`master` is production. A push to `master` runs the check job and, if it passes, the deploy job in
 `.github/workflows/check.yml`. The deploy job downloads the `out/` artifact from the check job, adds
 `.nojekyll`, and force-pushes it to the root of the `gh-pages` branch. `public/CNAME` carries
 `vansiriso.uk`, so the custom domain survives each deploy. Pages serves the branch at
@@ -189,7 +189,7 @@ class names kept on rendered elements as test and traceability hooks.
 | `DESIGN.md` | the design specification |
 | `MANIFEST.txt` | the prototype's long-form design record, kept verbatim as provenance |
 | `PORTING.md` | the prototype's port contract, plus the decisions this port made |
-| `.github/workflows/check.yml` | the CI gate |
+| `.github/workflows/check.yml` | the CI gate, and the `gh-pages` deploy on `master` |
 
 ## Provenance
 
@@ -214,5 +214,7 @@ with the local pinned binary, `npm run check` (which runs the Chromium suite), t
 
 On a push to `master`, the check job uploads `out/` as the `site` artifact, and the deploy job
 publishes it to `gh-pages`. The deploy job requests `contents: write`, uses the job's
-`GITHUB_TOKEN`, and runs in a `pages` concurrency group that queues rather than cancels. A failed
-check leaves `gh-pages` untouched.
+`GITHUB_TOKEN`, and runs in a `pages` concurrency group that queues rather than cancels. The check
+job cancels an older in-progress run on the same ref, so on `master` the newest push wins: its run
+checks and deploys, and an older run that never reached the deploy job leaves `gh-pages` as it was.
+A failed check leaves `gh-pages` untouched.

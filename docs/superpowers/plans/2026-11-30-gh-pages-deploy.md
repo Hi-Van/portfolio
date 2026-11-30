@@ -494,4 +494,5 @@ Expected: `old build gone`, then `404`. The port has one route and no `about.htm
 
 ## Cost tier
 
-T2. Five product files change (workflow, CNAME, three docs), under 200 changed lines, and the site's logic does not change. The plan file is process, not product. One review at the end.
+T3. Eight files change (workflow, CNAME, three docs, two test files, and this plan); 613 changed
+lines. The site's logic does not change. One review at the end.
