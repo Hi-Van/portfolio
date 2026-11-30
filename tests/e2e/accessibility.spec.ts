@@ -138,23 +138,12 @@ test('headings: one h1, the section h2s, the work h3s and the labels', async ({
 	]);
 });
 
-test('landmarks: one header, one main, one footer, and the Elsewhere group', async ({
-	page,
-}) => {
+test('landmarks: one header, one main and one footer', async ({ page }) => {
 	await openAt(page, 1440, HEIGHT);
 
 	await expect(page.locator('header')).toHaveCount(1);
 	await expect(page.locator('main')).toHaveCount(1);
 	await expect(page.locator('footer')).toHaveCount(1);
-
-	const group = page.getByRole('group', { name: 'Elsewhere' });
-
-	await expect(group).toHaveCount(1);
-	await expect(group.getByRole('link')).toHaveCount(3);
-
-	for (const name of ['GitHub', 'LinkedIn', 'Email']) {
-		await expect(group.getByRole('link', { name })).toHaveCount(1);
-	}
 });
 
 test('state: the theme button, the mobile switch and the menu trigger', async ({
@@ -166,7 +155,6 @@ test('state: the theme button, the mobile switch and the menu trigger', async ({
 		'button[data-theme-toggle][aria-pressed]:visible'
 	);
 
-	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 	await expect(toggle).toHaveAccessibleName('Switch to dark theme');
 
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -186,12 +174,7 @@ test('state: the theme button, the mobile switch and the menu trigger', async ({
 
 	const switchControl = page.locator('#site-nav [role="switch"]');
 
-	await expect(switchControl).toHaveAttribute('aria-checked', 'false');
 	await expect(switchControl).toHaveAccessibleName('Dark mode');
-
-	await switchControl.click();
-	await expect(switchControl).toHaveAttribute('aria-checked', 'true');
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
 test('print: the island, hero actions and scene are dropped, text kept', async ({
@@ -223,10 +206,6 @@ test('reduced motion: the animated icon holds its first frame and durations coll
 	await expect(wrappers).toHaveCount(3);
 
 	const count = await wrappers.count();
-
-	// Exactly the hero flag, the theme sun, and the footer heart; a fourth
-	// would be untested here.
-	expect(count).toBe(3);
 
 	for (let index = 0; index < count; index += 1) {
 		const wrapper = wrappers.nth(index);

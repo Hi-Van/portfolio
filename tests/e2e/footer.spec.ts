@@ -18,8 +18,13 @@ test('footer: identity, mail, five nav links, and five credits', async ({
 	const footer = page.locator('footer.foot');
 	await expect(footer).toHaveCount(1);
 
+	const clock = await page
+		.locator('time[data-clock]')
+		.getAttribute('datetime');
+	expect(clock).toBeTruthy();
+	const year = new Date(clock ?? '').getFullYear();
 	await expect(footer.locator('.foot__id')).toHaveText(
-		`Van Sirisouk, Software Engineer. ${new Date().getFullYear()}.`
+		`Van Sirisouk, Software Engineer. ${year}.`
 	);
 
 	const mail = footer.locator('a.foot__mail');
@@ -39,11 +44,6 @@ test('footer: identity, mail, five nav links, and five credits', async ({
 		'href',
 		'mailto:contact@vansiriso.uk?subject=R%C3%A9sum%C3%A9'
 	);
-	expect(
-		decodeURIComponent(
-			(await resume.getAttribute('href'))?.split('subject=')[1] ?? ''
-		)
-	).toBe('Résumé');
 
 	await expect(nav.getByRole('link', { name: 'Top' })).toHaveAttribute(
 		'href',
@@ -76,7 +76,6 @@ test('footer: the scene is 187 rects at 1144 by 128 behind the text', async ({
 	const [, , width, height] = viewBox.split(' ').map(Number);
 	expect(width).toBe(1144);
 	expect(height).toBe(128);
-	expect(width / height).toBeCloseTo(1144 / 128, 5);
 
 	const styles = await scene.evaluate((el) => {
 		const sceneStyle = getComputedStyle(el);

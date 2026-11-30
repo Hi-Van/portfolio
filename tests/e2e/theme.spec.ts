@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { settleFrames } from './helpers';
 
 const DESKTOP_TOGGLE = 'button[data-theme-toggle][aria-pressed]:visible';
 
@@ -191,6 +192,53 @@ test.describe('theme', () => {
 		);
 
 		expect(errors).toEqual([]);
+	});
+
+	test('an explicit light choice survives an OS change', async ({ page }) => {
+		await page.emulateMedia({ colorScheme: 'light' });
+		await page.addInitScript(() =>
+			localStorage.setItem('vs-theme', 'light')
+		);
+		await page.goto('/');
+
+		const toggle = page.locator(DESKTOP_TOGGLE);
+
+		// The OS listener is attached in an effect. Flipping the preference
+		// before it exists would race hydration rather than the guard under
+		// test, so wait for the control to report the loaded theme first.
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+		await page.emulateMedia({ colorScheme: 'dark' });
+
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() => matchMedia('(prefers-color-scheme: dark)').matches
+				)
+			)
+			.toBe(true);
+
+		await settleFrames(page);
+
+		await expect(page.locator('html')).toHaveAttribute(
+			'data-theme',
+			'light'
+		);
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+	});
+
+	test('the toggle flips from an OS-resolved dark theme', async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.goto('/');
+		const toggle = page.locator(DESKTOP_TOGGLE);
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await toggle.click();
+		await expect(page.locator('html')).toHaveAttribute(
+			'data-theme',
+			'light'
+		);
 	});
 });
 

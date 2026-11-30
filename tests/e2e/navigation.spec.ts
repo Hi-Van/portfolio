@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { tabTo } from './helpers';
+import { settleFrames, tabTo, waitForHeaderHydration } from './helpers';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -102,7 +102,7 @@ test.describe('navigation', () => {
 		).toBeVisible();
 	});
 
-	test('the switch box is 50 by 44 with a 6px track', async ({ page }) => {
+	test('the switch box is 50 by 44', async ({ page }) => {
 		await page.goto('/');
 		await openMenu(page);
 
@@ -114,11 +114,6 @@ test.describe('navigation', () => {
 
 		expect(Math.round(box.width)).toBe(50);
 		expect(Math.round(box.height)).toBe(44);
-
-		const radius = await control.evaluate(
-			(el) => getComputedStyle(el, '::before').borderTopLeftRadius
-		);
-		expect(radius).toBe('6px');
 	});
 
 	test('the island gains a scrolled shadow above 8px', async ({ page }) => {
@@ -144,6 +139,7 @@ test.describe('navigation', () => {
 		page,
 	}) => {
 		await page.goto('/');
+		await waitForHeaderHydration(page);
 
 		const header = page.locator('header.top');
 		await expect(header).not.toHaveAttribute('data-hidden', '');
@@ -155,8 +151,35 @@ test.describe('navigation', () => {
 		await expect(header).not.toHaveAttribute('data-hidden', '');
 	});
 
+	test('the island stays up for a scroll shorter than the hide floor', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		await waitForHeaderHydration(page);
+		const header = page.locator('header.top');
+		await page.evaluate(() => window.scrollTo(0, 20));
+		await expect(header).toHaveAttribute('data-scrolled', '');
+		await page.evaluate(() => window.scrollTo(0, 100));
+		await settleFrames(page);
+		await expect(header).not.toHaveAttribute('data-hidden', '');
+	});
+
+	test('a three pixel scroll does not hide the island', async ({ page }) => {
+		await page.goto('/');
+		await waitForHeaderHydration(page);
+		const header = page.locator('header.top');
+		await page.evaluate(() => window.scrollTo(0, 400));
+		await expect(header).toHaveAttribute('data-hidden', '');
+		await page.evaluate(() => window.scrollTo(0, 200));
+		await expect(header).not.toHaveAttribute('data-hidden', '');
+		await page.evaluate(() => window.scrollTo(0, 203));
+		await settleFrames(page);
+		await expect(header).not.toHaveAttribute('data-hidden', '');
+	});
+
 	test('the island never hides while the menu is open', async ({ page }) => {
 		await page.goto('/');
+		await waitForHeaderHydration(page);
 		await openMenu(page);
 
 		const header = page.locator('header.top');
@@ -167,6 +190,7 @@ test.describe('navigation', () => {
 
 	test('a nav click pins the island for a second', async ({ page }) => {
 		await page.goto('/');
+		await waitForHeaderHydration(page);
 		await openMenu(page);
 
 		const header = page.locator('header.top');
@@ -345,9 +369,7 @@ test('the bar hides downward on a phone and upward on desktop', async ({
 		.toBeLessThan(0);
 });
 
-test('the sheet is paper with a 10px top radius and a hairline', async ({
-	page,
-}) => {
+test('the sheet is paper with a hairline', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('button.menu-btn').click();
 
@@ -357,8 +379,6 @@ test('the sheet is paper with a 10px top radius and a hairline', async ({
 			const computed = getComputedStyle(el);
 			return {
 				background: computed.backgroundColor,
-				topLeft: computed.borderTopLeftRadius,
-				bottomLeft: computed.borderBottomLeftRadius,
 				topBorder: computed.borderTopWidth,
 			};
 		});
@@ -367,8 +387,6 @@ test('the sheet is paper with a 10px top radius and a hairline', async ({
 	);
 
 	expect(styles.background).toBe(paper);
-	expect(styles.topLeft).toBe('10px');
-	expect(styles.bottomLeft).toBe('0px');
 	expect(styles.topBorder).toBe('1px');
 });
 

@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hasExecutableMarkup } from './art-guard.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const prototypePath = resolve(root, '../van-sirisouk-concept-2/index.html');
@@ -45,6 +46,10 @@ function inspect(label, markup, expectedRects) {
 
 	if (/https?:\/\//i.test(markup)) {
 		throw new Error(`${label}: inner markup contains a remote reference`);
+	}
+
+	if (hasExecutableMarkup(markup)) {
+		throw new Error(`${label}: inner markup contains executable markup`);
 	}
 
 	const rects = countRects(markup);

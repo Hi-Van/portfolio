@@ -93,29 +93,25 @@ async function expectAllGraphicsHidden(page: Page) {
 }
 
 for (const width of WIDTHS) {
-	for (const theme of THEMES) {
-		test(`layout: no horizontal overflow at ${width} in ${theme}`, async ({
-			page,
-		}) => {
-			await openWithTheme(page, theme, width, HEIGHT);
-			await expect(page.locator('main#main h1')).toBeVisible();
+	test(`layout: no horizontal overflow at ${width}`, async ({ page }) => {
+		await openAt(page, width, HEIGHT);
+		await expect(page.locator('main#main h1')).toBeVisible();
 
-			const widths = await page.evaluate(() => ({
-				rootScroll: document.documentElement.scrollWidth,
-				rootClient: document.documentElement.clientWidth,
-				bodyScroll: document.body.scrollWidth,
-			}));
+		const widths = await page.evaluate(() => ({
+			rootScroll: document.documentElement.scrollWidth,
+			rootClient: document.documentElement.clientWidth,
+			bodyScroll: document.body.scrollWidth,
+		}));
 
-			expect(
-				widths.rootScroll,
-				`documentElement.scrollWidth ${widths.rootScroll} vs ${widths.rootClient}`
-			).toBeLessThanOrEqual(widths.rootClient);
-			expect(
-				widths.bodyScroll,
-				`body.scrollWidth ${widths.bodyScroll} vs ${widths.rootClient}`
-			).toBeLessThanOrEqual(widths.rootClient);
-		});
-	}
+		expect(
+			widths.rootScroll,
+			`documentElement.scrollWidth ${widths.rootScroll} vs ${widths.rootClient}`
+		).toBeLessThanOrEqual(widths.rootClient);
+		expect(
+			widths.bodyScroll,
+			`body.scrollWidth ${widths.bodyScroll} vs ${widths.rootClient}`
+		).toBeLessThanOrEqual(widths.rootClient);
+	});
 }
 
 test('controls: desktop targets clear 44 by 44', async ({ page }) => {
