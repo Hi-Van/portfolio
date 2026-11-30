@@ -6,9 +6,8 @@ Each plan is self-contained: exact files, verbatim current code, exact values, o
 boundaries, and a feel check. An executor needs no context from the conversation that produced
 them.
 
-Base commit: `f965418` (`develop`). Dependencies are **not** installed in this checkout, so run
-`npm ci` from the repo root before executing any plan. The plans list verification commands but
-were not run themselves.
+Base commit: `f965418` (`develop`). The plans record their verification commands; the measured LCP
+result is in the table below.
 
 ## Plans
 
@@ -53,9 +52,9 @@ and 004 landed in the orchestration that followed.
 
 ## Notes from the review of these plans
 
-- `PORTING.md:153` says motion is limited to colour, border, shadow, and a 160ms ease-out. Each
-  plan states its relationship to that line rather than overriding it silently. If that contract
-  is still binding, 001, 002, and 004 need that line amended first; 003 fits inside it.
+- When these plans were written, `PORTING.md:153` said motion is limited to colour, border, shadow,
+  and a 160ms ease-out. That line has since been removed. Each plan states its relationship to the
+  rule it worked under; 003 fits inside it, and 001, 002, and 004 recorded the exception.
 - Two plans originally cited `node_modules/` and `.next/` paths that do not exist on this branch.
   Those references now name the pinned package versions instead and tell the executor to confirm
   after `npm ci`.

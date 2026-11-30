@@ -1,6 +1,6 @@
 # 003 — Give the island's icon buttons press feedback
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: f965418
 - **Severity**: LOW
 - **Category**: 3. Physicality & origin (press feedback), bounded by 1. Purpose & frequency
