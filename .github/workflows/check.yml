@@ -67,6 +67,12 @@ jobs:
       fail-fast: false
       matrix:
         project: [chromium, firefox, webkit]
+    env:
+      # A container job runs as root but GitHub points HOME at /github/home,
+      # which this image owns as pwuser. Firefox refuses to start in that
+      # combination ("Running Nightly as root in a regular user's session");
+      # Chromium and WebKit do not check. Own the home directory as root.
+      HOME: /root
     steps:
       - name: Check out
         uses: actions/checkout@v4
