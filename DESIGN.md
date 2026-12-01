@@ -44,6 +44,11 @@ typography:
     fontSize: 17px
     fontWeight: 400
     lineHeight: 1.62
+  chat:
+    fontFamily: Instrument Sans
+    fontSize: 16.5px
+    fontWeight: 400
+    lineHeight: 1.62
   nav:
     fontFamily: Instrument Sans
     fontSize: 15px
@@ -71,6 +76,7 @@ rounded:
   control: 8px
   chip: 7px
   secondary: 6px
+  surface: 14px
 spacing:
   xs: 4px
   sm: 8px
@@ -134,6 +140,18 @@ components:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.muted}"
     typography: "{typography.footer}"
+  agent-composer:
+    backgroundColor: "{colors.neutral}"
+    textColor: "{colors.primary}"
+    rounded: "{rounded.control}"
+    height: 44px
+    padding: "0 20px"
+    typography: "{typography.chat}"
+  agent-fit-card:
+    backgroundColor: "{colors.neutral}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.surface}"
+    padding: "18px 20px 16px"
 ---
 
 ## Overview
@@ -141,6 +159,9 @@ components:
 A one-page portfolio for a software engineer, built as a document rather than an app. White paper, ink-blue
 type, and measured numbers set in a pixel face. There is no sidebar, no card grid, and no illustration except a
 pixel-art footer scene and a 16x16 mark in the nav.
+
+`/ask/` is the second document and the one app-shaped surface: a chat page built from the same paper, type
+and tokens. It is recorded under Agent page.
 
 Three constraints decide almost every question here. Type does the work, so the page runs on one interface face
 plus one display face. Colour carries meaning, so an accent is never decorative. And the page is judged at
@@ -200,7 +221,7 @@ between work rows on desktop and 46px on mobile. The ratio is what does the grou
 block closes itself with a rule, so the reading order is content, closing rule, air, next label, label rule.
 
 Anything interactive holds a 44px target. That number is the floor for a nav row, a button, a social cell and
-the skip link, and it survives at 320.
+the skip link, and it survives at 320. The agent page sets its own columns; see Agent page.
 
 ## Elevation & Depth
 
@@ -214,7 +235,7 @@ shadow on a shape. An outline applied per step was tried on the hills and read a
 
 ## Shapes
 
-Rounded rectangles, never pills. Radius is a four-step scale:
+Rounded rectangles, never pills. Radius is a five-step scale:
 
 | token | value | where |
 | --- | --- | --- |
@@ -222,9 +243,15 @@ Rounded rectangles, never pills. Radius is a four-step scale:
 | chip | 7px | the hero badge |
 | secondary | 6px | the theme switch track, menu rows, the inline code chip |
 | island | 10px | the nav island and the phone menu panel |
+| surface | 14px | the fit card on `/ask/`, and nothing else |
 
 8px on a 44px control keeps two parallel sides, which is what separates a rounded rectangle from a capsule.
 12px was tried and still read as a soft pill at that height; 6px went square.
+
+`surface` is the one card radius: 14px, on the fit card alone. A bordered card with 18 to 20px of inner
+padding reads tight at 8px, because the corner stops matching the air inside it, while 14px still leaves
+two straight sides at that size. Controls and chips keep the smaller steps, so a reader can never mistake
+a card for a button.
 
 ## Components
 
@@ -254,6 +281,36 @@ the only thing separating a headline figure from a per-role figure.
 and in the hero. It is the one place the accent marks the person rather than a datum, and the name still reads
 with the colour removed.
 
+## Agent page
+
+`/ask/` is the second document. It is a chat shell with no footer: the site header, a channel header,
+the transcript, and the composer. The document itself never scrolls at any width. The transcript is the
+only scroller, the header pins to the top, and the composer pins to the bottom, so a long answer never
+moves the input off screen.
+
+The chat column is 860px with 24px gutters, 18px on phones. The composer narrows to 680px inside it, and
+a bot turn's paragraphs cap at 620px. The cap is a reading measure: at 16.5px a line much past 620px
+loses the return sweep. The chat size steps to 16px at 520 and below, when the gutters close, so the
+column keeps the same measure.
+
+A turn is headed by a 26px avatar, the speaker's name, a `bot` tag, and the time in one row. The channel
+header is 56px tall, matching the island's phone height, and the shell clears the 16px top bar. The fit
+score is 40px, the same size as the work figures, because it is a measured value rather than a heading.
+
+The fit card's status column is 96px at desktop and 84px at phone widths. 96px holds `not stated` on one
+line beside a requirement; 84px is the narrowest that still does at 320, where the evidence link moves to
+the second track under the requirement instead of taking a third column.
+
+Pixel type stays at its 18px floor. The bot avatar's `V` is 18px and inline `code` inside a turn is 18px,
+against the concept's 15px and 14px. The floor is a rule of the face, not a preference: below 18px Geist
+Pixel stops drawing its grid, so a smaller `V` or code chip would be a geometric impostor rather than
+pixel type.
+
+The typing row is `ask-pulse`: three 4px squares at the data colour, one 1s ease-in-out cycle between
+0.25 and 1 opacity, offset by 0.16s and 0.32s. A dot's base opacity is 0.25, so one waiting out its delay
+rests dim instead of flashing from 1. Under reduced motion the animation is removed and the dots hold
+full opacity; a collapsed first frame would read as a stuck row.
+
 ## Do's and Don'ts
 
 - Don't round a control to a pill. If a corner looks too soft at 44px, the answer is a smaller radius, not half
@@ -266,3 +323,4 @@ with the colour removed.
 - Don't put a shadow on content. The island is the only elevated thing on the page.
 - Don't use a rule to separate two sections. Rules close blocks; air separates them.
 - Don't shrink a control below a 44px target to fit a narrow screen. Stack or wrap instead.
+- Don't put the surface radius on a control or a chip. 14px belongs to the fit card alone.

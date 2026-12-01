@@ -219,10 +219,11 @@ The port lives in this repository at the root. `develop` is the integration bran
 production. The sections above remain the contract; this section records where the framework rebuild
 had a choice to make and what it chose.
 
-- **Next.js App Router with static export.** One route, `app/page.tsx`, with the five regions in the
-  prototype's order. `next.config.ts` sets `output: "export"` and `trailingSlash: true`, so `next build`
-  writes a static `out/` that any static host serves. There is no server runtime, API route, or dynamic
-  rendering.
+- **Next.js App Router with static export.** Two documents: `app/page.tsx` with the five regions in the
+  prototype's order, and `app/ask/page.tsx` with the chat shell. `next.config.ts` sets `output: "export"`
+  and `trailingSlash: true`, so `next build` writes a static `out/` that any static host serves. There is
+  no Next server runtime, route handler, or dynamic rendering; the Worker is the only server, and the
+  ask-page section below records where it goes.
 - **Tailwind v4 and shadcn on Base UI instead of importing `site.css`.** The prototype's custom properties
   are copied into `app/globals.css` and mapped through `@theme inline`; components are Tailwind utilities
   plus four shadcn primitives on Base UI (`button`, `label`, `drawer`, `switch`). `site.css` is not
@@ -288,3 +289,38 @@ had a choice to make and what it chose.
   panel under the island. The port docks the island to the bottom edge on phones and opens a modal Base UI
   drawer over a scrim instead, with a handle, focus trapping, body scroll lock, `Escape` returning focus to
   the trigger, and swipe-to-dismiss.
+
+## Port decisions: ask page
+
+The ask page is a second document, `app/ask/page.tsx`, in the same static export. The prototype's
+`ask.html` shipped a scripted demo with a canned reply and a seed exchange. The port keeps its layout and
+voice but answers from a real Worker. What follows records where the port had a choice.
+
+- **A real endpoint replaces the scripted reply.** `/ask/` posts one question to
+  `<NEXT_PUBLIC_ASK_URL>/ask`, a Cloudflare Worker in `worker/` deployed at `ask.vansiriso.uk`. The site
+  stays a static export: no Next route handler and no server rendering. The endpoint is inlined at build
+  time, so pointing the page elsewhere is a rebuild, not a runtime setting. There is one request per
+  submitted question, and a cold load sends none.
+- **The page starts empty.** The prototype opened with a seed exchange. The port renders the intro and the
+  composer only, because a fabricated exchange reads as a transcript that never happened, and the first
+  question should not be answered by a script. Nothing is stored: no `localStorage`, no cookie, no URL
+  state, and a reload starts empty.
+- **On a phone the ask header stays at the top.** The portfolio docks its island to the bottom edge, and the
+  ask page reuses that header. On `/ask/` it pins to the top at phone widths, as the concept's did, so the
+  channel header sits under it and the composer owns the bottom. The shell is `100dvh` minus the bar; the
+  transcript is the only scroller and the document never scrolls.
+- **The model is OpenAI-compatible and returns one JSON payload.** The Worker calls
+  `<OPENAI_BASE_URL>/chat/completions` with an OpenAI-compatible body: `model`, `messages`, `max_tokens`, and
+  a `response_format` JSON schema, retried without the field when a provider rejects it. The model is
+  `gpt-4.1-mini` unless `OPENAI_MODEL` overrides it. The reply is validated against
+  `worker/src/contract.ts` before the page sees it: known source ids, allowlisted hrefs, and capped fields.
+  Streaming is deliberately absent; one response and the typing row are enough for the first release.
+- **Pasted links are guarded before anything is fetched.** The Worker accepts only public `https`, with no
+  credentials, port 443, at most three redirects, a 512 KB page, and an 8 s fetch, and it refuses literal
+  IPs, local suffixes, and non-HTML content. A refusal becomes readable copy asking for the pasted text,
+  not an error. Fetched text is untrusted data: it is extracted, capped at 20,000 characters, and never
+  treated as an instruction.
+- **The fit card is the only 14px radius.** The concept's card radius survives as `rounded.surface`, used
+  once; controls keep 8px. The bot avatar `V` and inline code are 18px rather than the concept's 15px and
+  14px, because the port's pixel floor is 18px. The score is recomputed by the Worker from the rows it
+  returns, so a met count cannot disagree with the list under it.

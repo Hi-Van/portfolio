@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { ORIGIN } from './helpers';
@@ -70,11 +70,13 @@ test('network: the built document names no font host', () => {
 });
 
 test('network: the built ask document names no font host', () => {
-	const html = readFileSync(
-		join(process.cwd(), 'out', 'ask', 'index.html'),
-		'utf8'
-	);
+	const path = join(process.cwd(), 'out', 'ask', 'index.html');
 
+	expect(existsSync(path), `${path} exists (run npm run build)`).toBe(true);
+
+	const html = readFileSync(path, 'utf8');
+
+	expect(html).toContain('ask-van');
 	expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
 	expect(html).not.toMatch(/https?:\/\/[^"']*\.woff2/);
 });
