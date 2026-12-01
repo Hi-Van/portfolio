@@ -253,8 +253,9 @@ site with `NEXT_PUBLIC_ASK_URL=http://localhost:8787`.
 
 **The Worker is a second deployable.** `.github/workflows/ask-worker.yml` deploys only on a push to
 `master`, and only when `worker/**`, `package.json`, `package-lock.json`, or the workflow changes. A
-merge into `develop` publishes nothing. The release PR to `master` is what ships the site and the
-Worker, and the Worker does not deploy from `develop` at all.
+merge into `develop` publishes nothing. A push to `master` is what would ship the site and the
+Worker. This work does not make that push, and `master` is unchanged. The Worker never deploys from
+`develop`.
 
 **The contract is shared and must stay dependency-free.** `worker/src/contract.ts` is imported by
 `lib/ask/client.ts` and the ask components through the `@/` alias (`@/worker/src/contract`). It holds no
@@ -292,9 +293,8 @@ bottom up, rebase the next branch onto `develop`, retarget its PR, and delete th
 merge a higher PR before the one below it, and do not squash a stacked branch in a way that drops the
 commits above it.
 
-After PR 4 merges, cut `release/ask` from `develop` and open the release PR against `master`. That one
-PR is the only thing that publishes: the site deploy (`check.yml` to `gh-pages`) and the Worker deploy
-(`ask-worker.yml`) both run from `master`. The Worker never deploys from `develop`.
+All four PRs merge into `develop`. This work does not open a release PR against `master` and does not
+publish the site or the Worker. A production release is a separate decision; `master` is unchanged.
 
 ## State
 
@@ -308,13 +308,13 @@ On 2026-11-30, `master` became the port's production branch. The pre-cutover `we
 `archive/master-web-app`, and the 2024 `gh-pages` build is at tag `archive/gh-pages-2024`. A push to
 `master` runs the check job and then publishes `out/` to `gh-pages` for `vansiriso.uk`.
 
-On 2026-12-01, the ask page is ready to ship on `feat/ask-release`. `/ask/` is a second static document
+On 2026-12-01, the ask page landed on `develop`. `/ask/` is a second static document
 with the chat shell, no footer, and one request per submitted question to the Worker in `worker/`; the
 Worker adds the URL guard, corpus, model adapter, prompt, CORS, and rate limit, and
-`.github/workflows/ask-worker.yml` is configured to deploy it from `master`. `check.yml` sets
+`.github/workflows/ask-worker.yml` is configured for a separate production deploy. `check.yml` sets
 `NEXT_PUBLIC_ASK_URL` for the build, and `npm run check` gained the worker typecheck and worker tests.
 On 2026-12-01, `npm run lint:design` reported 0 errors and 0 warnings;
-`npm run check` passed lint, build, site typecheck, worker typecheck, 218 worker tests in 8 files,
-tokens, artifacts, and all 163 Chromium tests; `npm run test:browsers` passed 326 on Firefox and WebKit
-with no WebKit Tab-navigation failures in that run; and the Wrangler dry run bundled 37.01 KiB with
+`npm run check` passed lint, build, site typecheck, worker typecheck, 225 worker tests in 8 files,
+tokens, artifacts, and all 164 Chromium tests; `npm run test:browsers` passed 328 on Firefox and WebKit
+with no WebKit Tab-navigation failures in that run; and the Wrangler dry run bundled 38.39 KiB with
 the rate-limit, base-URL, model, and origin bindings.

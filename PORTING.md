@@ -297,7 +297,8 @@ The ask page is a second document, `app/ask/page.tsx`, in the same static export
 voice but answers from a real Worker. What follows records where the port had a choice.
 
 - **A real endpoint replaces the scripted reply.** `/ask/` posts one question to
-  `<NEXT_PUBLIC_ASK_URL>/ask`, a Cloudflare Worker in `worker/` deployed at `ask.vansiriso.uk`. The site
+  `<NEXT_PUBLIC_ASK_URL>/ask`, a Cloudflare Worker in `worker/` configured for `ask.vansiriso.uk` and
+  not deployed by this work. The site
   stays a static export: no Next route handler and no server rendering. The endpoint is inlined at build
   time, so pointing the page elsewhere is a rebuild, not a runtime setting. There is one request per
   submitted question, and a cold load sends none.
