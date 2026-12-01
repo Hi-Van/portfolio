@@ -73,7 +73,7 @@ disagree about how much process a change gets, that file wins.
 | `plans/` | the animation plan store: four self-contained motion plans, kept as a record rather than as live specs |
 | `scripts/check.mjs` | the gate: lint, build, site typecheck, worker typecheck, worker tests, tokens, artifacts, chromium; stops at the first failure |
 | `scripts/check-tokens.mjs` | six role colours: `DESIGN.md` against `app/globals.css`, plus both dark ramps |
-| `scripts/check-artifacts.mjs` | generated art structure, allowed icon imports, favicon, built document |
+| `scripts/check-artifacts.mjs` | generated art structure, allowed icon imports, favicon, both built documents |
 | `scripts/sync-art.mjs` | regenerates the two inline art modules from the prototype `index.html` |
 | `tests/e2e/` | `smoke`, `hero`, `sections`, `footer`, `theme`, `navigation`, `layout`, `network`, `accessibility`, `ask.spec.ts`, `ask-fixtures.ts`, `helpers` |
 | `licenses/` | Pixelarticons, Pxlkit, Geist Pixel OFL, Instrument Sans OFL |
@@ -123,9 +123,9 @@ Break one of these and the change is wrong even if it looks right.
 - **The portfolio page makes zero external requests at runtime.** No font host, CDN, analytics, remote
   image, or icon service. Fonts are `next/font` woff2 under `_next/static/media`. The only outbound
   URLs are links a reader can click.
-- **`/ask/` makes one request per submitted question**, a `POST` to `NEXT_PUBLIC_ASK_URL`, and none
-  before the first submit. A cold load, a reload, and a theme change send nothing. It is the only page
-  that talks to another origin.
+- **`/ask/` makes one request per submitted question**, a `POST` to
+  `${NEXT_PUBLIC_ASK_URL}/ask`, and none before the first submit. A cold load, a reload, and a theme
+  change send nothing. It is the only page that talks to another origin.
 - **Two documents.** `/` carries the five regions in the order hero, about, stack, work, footer; nav
   order is About, Stack, Work, and the footer repeats those plus back to top. `/ask/` carries the chat
   shell and no footer.
@@ -256,9 +256,9 @@ merge into `develop` publishes nothing. The release PR to `master` is what ships
 Worker, and the Worker does not deploy from `develop` at all.
 
 **The contract is shared and must stay dependency-free.** `worker/src/contract.ts` is imported by
-`lib/ask/client.ts` and the ask components through a relative path. It holds no Worker globals and no
-imports, so the Next typecheck can read it. Adding a binding or a runtime import there breaks the site
-build, not only the Worker.
+`lib/ask/client.ts` and the ask components through the `@/` alias (`@/worker/src/contract`). It holds no
+Worker globals and no imports, so the Next typecheck can read it. Adding a binding or a runtime import
+there breaks the site build, not only the Worker.
 
 **`DESIGN.md` drifts silently.** The design linter cannot see `app/globals.css`. `scripts/check-tokens.mjs`
 is the only thing that catches a colour changed in one place and not the other, and `lint:design` catches
@@ -277,9 +277,9 @@ job, then the deploy job, which publishes `out/` to `gh-pages` for `vansiriso.uk
 
 ## Branches and release
 
-The ask page shipped as four stacked PRs, merged bottom-up into `develop`:
+The ask page lands as four stacked PRs, merged bottom-up into `develop`:
 
-| PR | branch | base | tasks | what landed |
+| PR | branch | base | tasks | what lands |
 | --- | --- | --- | --- | --- |
 | 1 | `feat/ask-contract` | `develop` | 1 | Worker toolchain and the payload validator |
 | 2 | `feat/ask-worker` | `feat/ask-contract` | 2-5 | URL guard, corpus, model adapter, HTTP handler |
@@ -307,11 +307,12 @@ On 2026-11-30, `master` became the port's production branch. The pre-cutover `we
 `archive/master-web-app`, and the 2024 `gh-pages` build is at tag `archive/gh-pages-2024`. A push to
 `master` runs the check job and then publishes `out/` to `gh-pages` for `vansiriso.uk`.
 
-On 2026-12-01, the ask page shipped. `/ask/` is a second static document with the chat shell, no footer,
-and one request per submitted question to the Worker in `worker/`; the Worker adds the URL guard,
-corpus, model adapter, prompt, CORS, and rate limit, and `.github/workflows/ask-worker.yml` deploys it
-from `master`. `check.yml` sets `NEXT_PUBLIC_ASK_URL` for the build, and `npm run check` gained the
-worker typecheck and worker tests. On 2026-12-01, `npm run lint:design` reported 0 errors and 0 warnings;
+On 2026-12-01, the ask page is ready to ship on `feat/ask-release`. `/ask/` is a second static document
+with the chat shell, no footer, and one request per submitted question to the Worker in `worker/`; the
+Worker adds the URL guard, corpus, model adapter, prompt, CORS, and rate limit, and
+`.github/workflows/ask-worker.yml` is configured to deploy it from `master`. `check.yml` sets
+`NEXT_PUBLIC_ASK_URL` for the build, and `npm run check` gained the worker typecheck and worker tests.
+On 2026-12-01, `npm run lint:design` reported 0 errors and 0 warnings;
 `npm run check` passed lint, build, site typecheck, worker typecheck, 218 worker tests in 8 files,
 tokens, artifacts, and all 163 Chromium tests; `npm run test:browsers` passed 326 on Firefox and WebKit
 with no WebKit Tab-navigation failures in that run; and the Wrangler dry run bundled 37.01 KiB with

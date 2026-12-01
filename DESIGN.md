@@ -253,6 +253,10 @@ padding reads tight at 8px, because the corner stops matching the air inside it,
 two straight sides at that size. Controls and chips keep the smaller steps, so a reader can never mistake
 a card for a button.
 
+The five steps cover controls, chips, the island, and the fit card. One more radius sits outside the
+scale: the ask page's 26px avatar and its inline code chip use 4px. Both are marks inside a turn rather
+than controls, so the 4px radius has no token and no use outside `/ask/`.
+
 ## Components
 
 `nav-island` is the only fixed surface on the page at rest. It is 60px tall on desktop, 56px on phones,
@@ -290,12 +294,12 @@ moves the input off screen.
 
 The chat column is 860px with 24px gutters, 18px on phones. The composer narrows to 680px inside it, and
 a bot turn's paragraphs cap at 620px. The cap is a reading measure: at 16.5px a line much past 620px
-loses the return sweep. The chat size steps to 16px at 520 and below, when the gutters close, so the
-column keeps the same measure.
+loses the return sweep. The chat size steps to 16px at 520 and below, when the gutters narrow to 18px, so
+the column keeps the same measure.
 
 A turn is headed by a 26px avatar, the speaker's name, a `bot` tag, and the time in one row. The channel
-header is 56px tall, matching the island's phone height, and the shell clears the 16px top bar. The fit
-score is 40px, the same size as the work figures, because it is a measured value rather than a heading.
+header is 56px tall, matching the island's phone height, and the shell clears the fixed top bar by 16px.
+The fit score is 40px, the figure step, because it is a measured value rather than a heading.
 
 The fit card's status column is 96px at desktop and 84px at phone widths. 96px holds `not stated` on one
 line beside a requirement; 84px is the narrowest that still does at 320, where the evidence link moves to
@@ -305,6 +309,10 @@ Pixel type stays at its 18px floor. The bot avatar's `V` is 18px and inline `cod
 against the concept's 15px and 14px. The floor is a rule of the face, not a preference: below 18px Geist
 Pixel stops drawing its grid, so a smaller `V` or code chip would be a geometric impostor rather than
 pixel type.
+
+Inline `code` on this page uses `--tint-strong` for its fill and the 4px mark radius, not the hero code
+chip's `--panel` fill and `secondary` radius. A turn already sits on paper, so the ink tint keeps the
+chip one step from the body without introducing a second surface.
 
 The typing row is `ask-pulse`: three 4px squares at the data colour, one 1s ease-in-out cycle between
 0.25 and 1 opacity, offset by 0.16s and 0.32s. A dot's base opacity is 0.25, so one waiting out its delay

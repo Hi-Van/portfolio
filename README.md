@@ -265,7 +265,7 @@ build-time values, and font tests.
 the prototype by `scripts/sync-art.mjs`. `assets/icons/ICONS.txt` describes the prototype's sprite and
 icon choices and is likewise a record, not the port's implementation.
 
-Work lands on `develop`. The ask page shipped as four stacked PRs, merged bottom-up, then a release PR
+Work lands on `develop`. The ask page lands as four stacked PRs, merged bottom-up, then a release PR
 from `release/ask` to `master`. `master` is production: a push to it runs the gate and publishes the
 site, and a push that touches `worker/**` also deploys the Worker. The pre-cutover `web/` application
 is at tag `archive/master-web-app`.
