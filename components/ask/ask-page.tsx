@@ -63,6 +63,7 @@ export function AskPage() {
 				role="log"
 				aria-live="polite"
 				aria-label="Conversation"
+				aria-busy={busy}
 				tabIndex={-1}
 				onScroll={onScroll}
 				className="log min-h-0 flex-1 overflow-y-auto overscroll-contain"

@@ -1,63 +1,25 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
+	expectNoSeriousViolations,
 	openAt,
 	openWithTheme,
 	pressTab,
-	waitForHeroEntrance,
 } from './helpers';
 
 const HEIGHT = 900;
-
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-// @axe-core/playwright 4.14 pulls its own playwright-core copy for types while
-// the runner is pinned to 1.64. The runtime object is the same page; only the
-// nominal type differs, so bridge it once here.
-type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
-
-/** Fail on the violations that make the page unusable, not on polish. */
-async function expectNoSeriousViolations(page: Page) {
-	await waitForHeroEntrance(page);
-
-	const results = await new AxeBuilder({
-		page: page as unknown as AxePage,
-	})
-		.withTags(AXE_TAGS)
-		// Base UI's popover renders an empty focus sentinel with tabindex="0" and
-		// aria-hidden="true" so a screen reader's virtual cursor can be caught.
-		// It is library plumbing, not page content, and axe's known false positive
-		// on focus guards would otherwise mask the menu's real audit.
-		.exclude('[data-base-ui-focus-guard]')
-		.analyze();
-	const blocking = results.violations.filter(
-		(violation) =>
-			violation.impact === 'serious' || violation.impact === 'critical'
-	);
-	const report = blocking
-		.map(
-			(violation) =>
-				`${violation.id} [${violation.impact}] ${violation.help}\n${violation.nodes
-					.map((node) => `  ${node.target.join(' ')}`)
-					.join('\n')}`
-		)
-		.join('\n\n');
-
-	expect(blocking, report).toEqual([]);
-}
 
 test('axe: no serious or critical WCAG A/AA violations in light', async ({
 	page,
 }) => {
 	await openAt(page, 1440, HEIGHT);
-	await expectNoSeriousViolations(page);
+	await expectNoSeriousViolations(page, { hero: true });
 });
 
 test('axe: no serious or critical WCAG A/AA violations in dark', async ({
 	page,
 }) => {
 	await openWithTheme(page, 'dark', 1440, HEIGHT);
-	await expectNoSeriousViolations(page);
+	await expectNoSeriousViolations(page, { hero: true });
 });
 
 test('axe: no serious or critical violations with the menu open', async ({
@@ -66,7 +28,7 @@ test('axe: no serious or critical violations with the menu open', async ({
 	await openAt(page, 390, 844);
 	await page.locator('button.menu-btn').click();
 	await expect(page.locator('#site-nav')).toBeVisible();
-	await expectNoSeriousViolations(page);
+	await expectNoSeriousViolations(page, { hero: true });
 });
 
 test('skip link: first focusable, Tab reaches it, Enter focuses main', async ({

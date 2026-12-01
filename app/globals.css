@@ -80,6 +80,26 @@
 	--ease-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* The typing dots: the concept's 1s opacity pulse from 0.25 to 1. Registered as
+   an animation token so `animate-ask-pulse` exists as a utility, and the
+   keyframes ship only when the utility is used. Each dot offsets the same
+   animation with `motion-safe:[animation-delay:…]`, which Tailwind emits after
+   the shorthand, so the stagger survives the shorthand's reset. */
+@theme {
+	--animate-ask-pulse: ask-pulse 1s ease-in-out infinite;
+
+	@keyframes ask-pulse {
+		0%,
+		100% {
+			opacity: 0.25;
+		}
+
+		50% {
+			opacity: 1;
+		}
+	}
+}
+
 :root {
 	--paper: #ffffff;
 	--panel: #f4f4f1;

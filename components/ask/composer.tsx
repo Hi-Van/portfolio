@@ -93,13 +93,13 @@ export function Composer({ history, busy, onSubmit }: ComposerProps) {
 						onChange={(event) => setValue(event.target.value)}
 						onKeyDown={onKeyDown}
 						placeholder="ask about me, or paste a job link..."
-						className="field h-11 min-w-0 flex-1 rounded-control bg-card px-5 text-chat text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-shadow duration-150 ease-out placeholder:text-subtle focus:shadow-[inset_0_0_0_1px_var(--data)] focus:outline-none max-[520px]:px-[18px]"
+						className="field h-11 min-w-0 flex-1 rounded-control bg-card px-5 text-chat text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-shadow duration-150 ease-out placeholder:text-subtle focus:shadow-[inset_0_0_0_1px_var(--data)] focus:outline-none motion-reduce:transition-none max-[520px]:px-[18px]"
 					/>
 					<button
 						type="submit"
 						aria-label="Send"
 						disabled={busy}
-						className="send grid size-11 flex-none place-items-center rounded-control border border-line-inverse bg-ink text-paper transition-opacity duration-150 ease-out hover:opacity-[0.88] active:opacity-[0.76] disabled:opacity-50 [&_svg]:size-4"
+						className="send grid size-11 flex-none place-items-center rounded-control border border-line-inverse bg-ink text-paper transition-opacity duration-150 ease-out hover:opacity-[0.88] active:opacity-[0.76] disabled:opacity-50 motion-reduce:transition-none [&_svg]:size-4"
 					>
 						<ArrowUp
 							width={16}

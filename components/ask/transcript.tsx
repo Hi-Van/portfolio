@@ -16,6 +16,12 @@ type TranscriptProps = {
 const DECORATION =
 	'[text-decoration-color:color-mix(in_srgb,var(--data)_35%,transparent)]';
 
+// The concept's pulse: 1s ease-in-out between 0.25 and 1, offset per dot. The
+// reduced-motion variant removes the animation name entirely, so the dots sit
+// at full opacity instead of a collapsed first frame.
+const DOT =
+	'size-1 rounded-[1px] bg-data motion-safe:animate-ask-pulse motion-reduce:animate-none motion-reduce:opacity-100';
+
 function Paragraphs({ lines }: { lines: string[] }) {
 	return (
 		<>
@@ -91,7 +97,7 @@ function FollowUps({
 					<button
 						type="button"
 						onClick={() => onAsk(question)}
-						className="flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 py-0 text-left text-[13.5px] text-subtle transition-colors duration-150 ease-out hover:bg-tint hover:text-ink focus-visible:bg-tint focus-visible:text-ink"
+						className="flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 py-0 text-left text-[13.5px] text-subtle transition-colors duration-150 ease-out hover:bg-tint hover:text-ink focus-visible:bg-tint focus-visible:text-ink motion-reduce:transition-none"
 					>
 						<ArrowRight
 							width={13}
@@ -145,9 +151,13 @@ function TypingRow() {
 				<p className="typing inline-flex items-center gap-1 text-[13.5px] text-subtle">
 					searching this site
 					<span className="dots inline-flex gap-1" aria-hidden="true">
-						<i className="size-1 rounded-[1px] bg-data" />
-						<i className="size-1 rounded-[1px] bg-data" />
-						<i className="size-1 rounded-[1px] bg-data" />
+						<i className={DOT} />
+						<i
+							className={`${DOT} motion-safe:[animation-delay:0.16s]`}
+						/>
+						<i
+							className={`${DOT} motion-safe:[animation-delay:0.32s]`}
+						/>
 					</span>
 				</p>
 			</div>
@@ -172,7 +182,7 @@ export function Transcript({ turns, onAsk, onRetry }: TranscriptProps) {
 							<button
 								type="button"
 								onClick={() => onRetry(turn.retry)}
-								className="inline-flex min-h-11 items-center rounded-control px-2 text-[13.5px] text-subtle transition-colors duration-150 ease-out hover:bg-tint hover:text-ink"
+								className="inline-flex min-h-11 items-center rounded-control px-2 text-[13.5px] text-subtle transition-colors duration-150 ease-out hover:bg-tint hover:text-ink motion-reduce:transition-none"
 							>
 								Try again
 							</button>

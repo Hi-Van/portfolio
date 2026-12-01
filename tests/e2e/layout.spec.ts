@@ -469,3 +469,55 @@ test('breakpoints: 1080, 860, 520 and 380 are the last mobile widths', async ({
 	await page.setViewportSize({ width: 380, height: HEIGHT });
 	expect(await brandGap()).toBe('8px');
 });
+
+test('ask: the document holds the viewport at 1440 and 900', async ({
+	page,
+}) => {
+	for (const width of [1440, 900]) {
+		await page.setViewportSize({ width, height: HEIGHT });
+		await page.goto('/ask/');
+		await expect(page.locator('.log')).toBeVisible();
+
+		const shell = await page.evaluate(() => ({
+			scrollHeight: document.documentElement.scrollHeight,
+			innerHeight: window.innerHeight,
+			bodyOverflow: getComputedStyle(document.body).overflow,
+		}));
+
+		expect(shell.scrollHeight, `${width} document height`).toBe(
+			shell.innerHeight
+		);
+		expect(shell.bodyOverflow, `${width} body overflow`).toBe('hidden');
+	}
+});
+
+test('ask: the header sits at the top at 390 and 1440, and at the bottom on the site', async ({
+	page,
+}) => {
+	for (const width of [390, 1440]) {
+		await page.setViewportSize({ width, height: HEIGHT });
+		await page.goto('/ask/');
+
+		const header = await page.locator('header.top').boundingBox();
+
+		expect(header, `${width} header`).not.toBeNull();
+		expect(Math.round(header?.y ?? -1), `${width} header top`).toBe(16);
+	}
+
+	await page.setViewportSize({ width: 390, height: HEIGHT });
+	await page.goto('/');
+	await expect(page.locator('main#main h1')).toBeVisible();
+
+	const header = await page.locator('header.top').boundingBox();
+	const innerHeight = await page.evaluate(() => window.innerHeight);
+
+	expect(header).not.toBeNull();
+	if (!header) return;
+
+	const gap = innerHeight - (header.y + header.height);
+
+	expect(gap).toBeGreaterThanOrEqual(0);
+	expect(gap, 'the phone island is docked at the bottom').toBeLessThanOrEqual(
+		12
+	);
+});
