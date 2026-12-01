@@ -2,7 +2,7 @@
 
 import { useAsk } from '@/lib/ask/use-ask';
 import { Composer } from './composer';
-import { Transcript } from './transcript';
+import { Meta, Transcript } from './transcript';
 
 function ChannelHeader() {
 	return (
@@ -37,20 +37,7 @@ function ChannelHeader() {
 function Intro() {
 	return (
 		<article className="msg msg--bot py-2.5">
-			<div className="msg__meta mb-1 flex items-center gap-2">
-				<span
-					aria-hidden="true"
-					className="av av--bot grid size-[26px] shrink-0 place-items-center rounded-[4px] border border-line-strong bg-card pb-0.5 font-pixel text-[18px] leading-none text-data"
-				>
-					V
-				</span>
-				<span className="msg__name text-[13px] font-semibold text-ink">
-					Van&apos;s agent
-				</span>
-				<span className="msg__tag rounded-[4px] border border-line-strong px-[5px] py-px text-[9.5px] font-semibold tracking-[0.08em] text-subtle uppercase leading-[1.4]">
-					bot
-				</span>
-			</div>
+			<Meta who="bot" />
 			<div className="msg__body text-chat text-copy">
 				<p className="mb-2.5 max-w-[620px] last:mb-0">
 					Ask me about the roles, the numbers, or the stack. I answer

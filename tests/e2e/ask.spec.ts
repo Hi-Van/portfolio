@@ -3,6 +3,7 @@ import {
 	ANSWER_TEXT,
 	answerFixture,
 	longAnswerFixture,
+	wideAnswerFixture,
 	xssFixture,
 } from './ask-fixtures';
 import { ORIGIN, settleFrames } from './helpers';
@@ -13,7 +14,12 @@ const CORS = {
 	'access-control-allow-headers': 'content-type',
 };
 
-type AskCall = { method: string; pathname: string; body: unknown };
+type AskCall = {
+	method: string;
+	pathname: string;
+	body: unknown;
+	raw: string | null;
+};
 
 type AskHandler = (route: Route, call: number) => Promise<void> | void;
 
@@ -45,6 +51,7 @@ async function interceptAsk(page: Page, handler: AskHandler) {
 			method: request.method(),
 			pathname: new URL(request.url()).pathname,
 			body: request.postDataJSON(),
+			raw: request.postData(),
 		});
 
 		await handler(route, calls.length);
@@ -232,6 +239,47 @@ test.describe('client', () => {
 				{ role: 'assistant', content: ANSWER_TEXT },
 			],
 		});
+	});
+
+	test('the request body stays under the 8 KB cap', async ({ page }) => {
+		const calls = await interceptAsk(page, (route) =>
+			respondWith(route, 200, wideAnswerFixture)
+		);
+
+		await openAsk(page);
+		const longQuestion = (label: string) => `${label}-${'q'.repeat(1996)}`;
+
+		for (const [index, label] of ['Q1', 'Q2', 'Q3'].entries()) {
+			await submitQuestion(page, longQuestion(label));
+			await expect(
+				page.locator('.msg--bot:not([data-typing])')
+			).toHaveCount(index + 2);
+		}
+
+		await submitQuestion(page, longQuestion('Q4'));
+		await expect.poll(() => calls.length).toBe(4);
+		await expect(page.locator('.msg--bot:not([data-typing])')).toHaveCount(
+			5
+		);
+
+		const last = calls[3];
+		expect(Buffer.byteLength(last.raw ?? '', 'utf8')).toBeLessThanOrEqual(
+			8192
+		);
+
+		const history = (
+			last.body as { history: { role: string; content: string }[] }
+		).history;
+
+		expect(
+			history.some((message) => message.content.startsWith('Q1-'))
+		).toBe(false);
+		expect(
+			history.some((message) => message.content.startsWith('Q2-'))
+		).toBe(true);
+		expect(
+			history.some((message) => message.content.startsWith('Q3-'))
+		).toBe(true);
 	});
 
 	test('an empty or whitespace-only submit sends nothing', async ({

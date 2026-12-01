@@ -17,9 +17,26 @@ export type AskResult =
 	| { ok: false; failure: AskFailure };
 
 const TIMEOUT_MS = 30_000;
+const BODY_LIMIT = 8192;
+const encoder = new TextEncoder();
 
 function failed(failure: AskFailure): AskResult {
 	return { ok: false, failure };
+}
+
+/** Drop the oldest turns until the serialized body fits the Worker's 8 KB cap. */
+function withinBudget(question: string, history: ChatTurn[]): ChatTurn[] {
+	const kept = [...history];
+
+	while (
+		kept.length > 0 &&
+		encoder.encode(JSON.stringify({ question, history: kept })).byteLength >
+			BODY_LIMIT
+	) {
+		kept.shift();
+	}
+
+	return kept;
 }
 
 export async function askAgent(input: {
@@ -32,16 +49,18 @@ export async function askAgent(input: {
 		? AbortSignal.any([input.signal, timeout])
 		: timeout;
 
+	const body = {
+		question: input.question,
+		history: withinBudget(input.question, input.history),
+	};
+
 	let response: Response;
 
 	try {
 		response = await fetch(ASK_ENDPOINT, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
-				question: input.question,
-				history: input.history,
-			}),
+			body: JSON.stringify(body),
 			signal,
 		});
 	} catch {

@@ -73,7 +73,7 @@
 	--radius-surface: var(--r-surface);
 
 	--text-chat: var(--t-chat);
-	--text-chat--line-height: 1.62;
+	--text-chat--line-height: var(--chat-leading);
 
 	--spacing-pad: var(--pad);
 	--spacing-section: var(--section);

@@ -46,7 +46,7 @@ export function Composer({ history, busy, onSubmit }: ComposerProps) {
 		event.preventDefault();
 
 		const question = value.trim();
-		if (!question) return;
+		if (!question || busy) return;
 
 		onSubmit(question);
 		setValue('');

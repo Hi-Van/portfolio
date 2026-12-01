@@ -38,6 +38,13 @@ function timeLabel(): string {
 	return timeFormat.format(new Date());
 }
 
+/** True when the reader is within the pin slop of the transcript's bottom. */
+function nearBottom(log: HTMLDivElement | null): boolean {
+	if (!log) return true;
+
+	return log.scrollHeight - log.scrollTop - log.clientHeight < PIN_SLOP;
+}
+
 /** The plain text of a payload, used when the exchange becomes model history. */
 export function payloadText(payload: AnswerPayload): string {
 	if (payload.kind === 'fit') {
@@ -105,7 +112,7 @@ export function useAsk(): {
 		const stamp = timeLabel();
 		const chatHistory = toChatTurns(turnsRef.current);
 
-		pinnedRef.current = true;
+		pinnedRef.current = nearBottom(logRef.current);
 
 		setTurns((previous) => {
 			const next: Turn[] = [
@@ -173,12 +180,7 @@ export function useAsk(): {
 	);
 
 	const onScroll = useCallback(() => {
-		const log = logRef.current;
-
-		if (!log) return;
-
-		pinnedRef.current =
-			log.scrollHeight - log.scrollTop - log.clientHeight < PIN_SLOP;
+		pinnedRef.current = nearBottom(logRef.current);
 	}, []);
 
 	useEffect(() => {

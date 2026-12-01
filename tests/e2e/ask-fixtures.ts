@@ -34,6 +34,18 @@ export const longAnswerFixture: AskFixture = {
 	},
 };
 
+const WIDE_PARAGRAPH = 'A'.repeat(500);
+
+export const wideAnswerFixture: AskFixture = {
+	id: 'ans-wide',
+	payload: {
+		kind: 'answer',
+		paragraphs: [`${WIDE_PARAGRAPH} one`, `${WIDE_PARAGRAPH} two`],
+		sources: [],
+		followUps: [],
+	},
+};
+
 export const xssFixture: AskFixture = {
 	id: 'ans-xss',
 	payload: {

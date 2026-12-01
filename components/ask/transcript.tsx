@@ -8,7 +8,7 @@ type TranscriptProps = {
 	onRetry(question: string): void;
 };
 
-function Meta({ who, time }: { who: 'bot' | 'you'; time?: string }) {
+export function Meta({ who, time }: { who: 'bot' | 'you'; time?: string }) {
 	const bot = who === 'bot';
 
 	return (
