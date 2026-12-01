@@ -335,3 +335,8 @@ firefox, and webkit in parallel inside `mcr.microsoft.com/playwright:v1.64.1-res
 step; the image tag must move with `@playwright/test`. Failed browser jobs upload the HTML report and
 `test-results/`. The workflow concurrency moved to workflow level and does not cancel `master`, and the
 canonical-repo deploy guard is back after the `develop` copy had dropped it.
+
+The same day, a `plan` job narrowed the browser matrix: a pull request or push that does not target
+`master` runs chromium alone, and only a target of `master` runs all three engines before the deploy.
+The job-level `if` cannot do this because GitHub evaluates it before the matrix is applied, so the
+matrix comes from the `plan` job's JSON output.

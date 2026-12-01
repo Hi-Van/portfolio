@@ -283,8 +283,9 @@ uploads `out/` as the `site` artifact. It sets `NEXT_PUBLIC_ASK_URL` for the bui
 variable of the same name overrides the default. It needs network access for `npm ci` and the
 build-time font download.
 
-The `e2e (<project>)` job runs once per engine, in parallel, as a matrix over chromium, firefox, and
-webkit, with `fail-fast: false`. Each job runs in `mcr.microsoft.com/playwright:v1.64.1-resolute`,
+A `plan` job picks the engines from the target branch: chromium alone for a pull request or push that
+does not target `master`, and all three when it does. The `e2e (<project>)` job then runs once per
+chosen engine, in parallel, with `fail-fast: false`. Each job runs in `mcr.microsoft.com/playwright:v1.64.1-resolute`,
 which pins the same Playwright version as `package-lock.json` and ships the browsers and their system
 dependencies. **There is no `playwright install` step**: `--with-deps` ran an apt install that cost 13
 minutes per run, and the browser cache could not offset it. The image must be bumped with
