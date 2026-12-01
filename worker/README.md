@@ -27,6 +27,19 @@ Request body:
 Run these once per Cloudflare account. `npm ci` must have run, and wrangler must
 be authenticated (`npx wrangler login`, or a `CLOUDFLARE_API_TOKEN` in the shell).
 
+The token needs **Workers Scripts: Edit** to upload the script and set its
+secrets, and, scoped to `vansiriso.uk`, **Workers Routes: Edit** and **DNS:
+Edit** so the custom domain and its record can be created. The "Edit Cloudflare
+Workers" template covers the account-level half; add the two zone permissions to
+it. A token without the zone permissions fails at the `custom_domain` step, not
+at `secret put`.
+
+`vansiriso.uk` must already be an active zone on the same account, with its
+nameservers delegated to Cloudflare. Check it under Websites in the dashboard:
+the zone has to read Active, not Pending. A zone on another account, or one
+still waiting on delegation, makes the first deploy fail when it tries to create
+the domain.
+
 ```sh
 npx wrangler secret put OPENAI_API_KEY --config worker/wrangler.toml
 ```
@@ -107,10 +120,12 @@ without it, and the system prompt carries the shape description in that case.
 
 `.github/workflows/ask-worker.yml` deploys on a push to `master` that touches
 `worker/**`, `package.json`, `package-lock.json`, or the workflow itself, and
-runs by hand through `workflow_dispatch`. It runs the typecheck and the tests,
-then `npx wrangler deploy --config worker/wrangler.toml`, authenticated with the
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. The model
-key is not passed: it is already stored in Cloudflare.
+runs by hand through `workflow_dispatch`. A dispatch from another branch runs
+the typecheck and the tests but does not publish: the deploy step is gated on
+`refs/heads/master`. The job then runs
+`npx --no-install wrangler deploy --config worker/wrangler.toml`, authenticated
+with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
+The model key is not passed: it is already stored in Cloudflare.
 
 The custom domain is a route in `wrangler.toml`:
 
@@ -122,7 +137,8 @@ custom_domain = true
 
 On the first deploy Wrangler creates the DNS record and the certificate for
 `ask.vansiriso.uk`, provided the `vansiriso.uk` zone is active on that account.
-Nothing else needs to be added in the dashboard.
+Beyond an active zone and a token with the scopes above, no dashboard change is
+needed.
 
 The site reads the endpoint from `NEXT_PUBLIC_ASK_URL`, defaulting to
 `https://ask.vansiriso.uk`. The `check` job in `check.yml` sets it for the build,
