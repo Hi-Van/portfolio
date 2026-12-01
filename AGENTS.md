@@ -145,7 +145,8 @@ Break one of these and the change is wrong even if it looks right.
 - **Pixel type** is never below 18px, never has negative tracking, and never exceeds weight 400. Keep
   `font-synthesis: none` on pixel text.
 - **Indigo `#2b3a8f`** marks measured values, the highlighted initials, and the focus ring. It is not a
-  decorative accent.
+  decorative accent. The one scoped exception is `/ask/`, where `--data` also marks the fit score, the
+  sources and evidence links, and the follow-up arrows; see `DESIGN.md` under Agent page.
 - **Radii:** controls 8px, chips 7px, the island 10px, the switch track 6px, the fit card 14px.
   Controls are never pills. The switch thumb stays round because the prototype's thumb is round. The
   14px surface radius appears on the fit card alone.

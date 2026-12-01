@@ -197,6 +197,60 @@ function exceedsDeclaredLength(request: Request): boolean {
 	return Number.isFinite(size) && size > MAX_BODY_BYTES;
 }
 
+export type BodyRead =
+	| { ok: true; text: string }
+	| { ok: false; reason: 'too-large' | 'read' };
+
+/**
+ * Reads the body in chunks and stops as soon as it passes the cap, instead of
+ * buffering whatever the caller sent. `content-length` is checked before this,
+ * but a chunked request carries no length at all.
+ */
+export async function readRequestBody(request: Request): Promise<BodyRead> {
+	const reader = request.body?.getReader();
+
+	if (reader === undefined) {
+		return { ok: true, text: '' };
+	}
+
+	const decoder = new TextDecoder('utf-8', {
+		fatal: false,
+		ignoreBOM: false,
+	});
+	const chunks: string[] = [];
+	let total = 0;
+
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+
+			if (done) {
+				break;
+			}
+
+			if (value === undefined) {
+				continue;
+			}
+
+			total += value.byteLength;
+
+			if (total > MAX_BODY_BYTES) {
+				await reader.cancel().catch(() => undefined);
+				return { ok: false, reason: 'too-large' };
+			}
+
+			chunks.push(decoder.decode(value, { stream: true }));
+		}
+	} catch {
+		await reader.cancel().catch(() => undefined);
+		return { ok: false, reason: 'read' };
+	}
+
+	chunks.push(decoder.decode());
+
+	return { ok: true, text: chunks.join('') };
+}
+
 function isJsonContentType(request: Request): boolean {
 	const header = request.headers.get('content-type');
 
@@ -239,17 +293,15 @@ async function route(
 		return jsonResponse(413, { error: 'too-large' }, origin, allowed);
 	}
 
-	let raw: string;
+	const body = await readRequestBody(request);
 
-	try {
-		raw = await request.text();
-	} catch {
-		return jsonResponse(400, { error: 'bad-request' }, origin, allowed);
+	if (!body.ok) {
+		return body.reason === 'too-large'
+			? jsonResponse(413, { error: 'too-large' }, origin, allowed)
+			: jsonResponse(400, { error: 'bad-request' }, origin, allowed);
 	}
 
-	if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-		return jsonResponse(413, { error: 'too-large' }, origin, allowed);
-	}
+	const raw = body.text;
 
 	let input: unknown;
 

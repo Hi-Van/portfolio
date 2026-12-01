@@ -983,30 +983,60 @@ test.describe('accessibility', () => {
 		await expectAskTargets(page, ['.follow button']);
 	});
 
-	test('tab order: skip link, header, input, send, and never the log', async ({
+	test('tab order: skip link, header, log, input, and send', async ({
 		page,
 	}) => {
 		await openAsk(page, 1440);
 
-		await expect(page.locator('.log')).toHaveAttribute('tabindex', '-1');
+		await expect(page.locator('.log')).toHaveAttribute('tabindex', '0');
 
 		const steps = await tabOrder(page);
 
 		expect(steps[0]?.className).toContain('skip');
 
+		const logIndex = steps.findIndex((step) => step.scope === 'log');
 		const inputIndex = steps.findIndex((step) => step.id === 'q');
 		const sendIndex = steps.findIndex(
 			(step, index) => index > inputIndex && step.tag === 'button'
 		);
 
 		expect(inputIndex).toBeGreaterThan(0);
+		expect(logIndex).toBe(inputIndex - 1);
 		expect(
-			steps.slice(1, inputIndex).every((step) => step.scope === 'header')
+			steps.slice(1, logIndex).every((step) => step.scope === 'header')
 		).toBe(true);
-		expect(steps.slice(1, inputIndex).length).toBeGreaterThanOrEqual(4);
+		expect(steps.slice(1, logIndex).length).toBeGreaterThanOrEqual(4);
 		expect(sendIndex).toBe(inputIndex + 1);
 		expect(steps.length).toBe(sendIndex + 1);
-		expect(steps.some((step) => step.scope === 'log')).toBe(false);
+		expect(steps.filter((step) => step.scope === 'log')).toHaveLength(1);
+	});
+
+	test('the focused log scrolls with the keyboard', async ({ page }) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, longAnswerFixture)
+		);
+
+		await openAsk(page, 1440);
+		await submitQuestion(page, 'What is the strongest system?');
+		await expect(page.locator('[data-typing]')).toHaveCount(0);
+
+		const log = page.locator('.log');
+
+		await log.focus();
+		await expect(log).toBeFocused();
+
+		// Start from the top: the answer's arrival pins the log to the bottom.
+		await log.evaluate((element) => {
+			element.scrollTop = 0;
+		});
+		await settleFrames(page);
+		expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
+
+		await page.keyboard.press('PageDown');
+
+		await expect
+			.poll(() => log.evaluate((element) => element.scrollTop))
+			.toBeGreaterThan(0);
 	});
 
 	test('focus: the input keeps the inset data ring and no outline', async ({

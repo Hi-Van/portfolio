@@ -19,6 +19,21 @@ const LOCAL_SUFFIXES = [
 	'.onion',
 ] as const;
 
+/**
+ * Services that resolve any name under them to an address in the name itself.
+ * `127.0.0.1.nip.io` and `169.254.169.254.nip.io` are public hostnames whose
+ * labels carry a private address, so the literal checks below never see them.
+ */
+const WILDCARD_DNS_SUFFIXES = [
+	'.nip.io',
+	'.sslip.io',
+	'.xip.io',
+	'.localtest.me',
+	'.lvh.me',
+	'.vcap.me',
+	'.traefik.me',
+] as const;
+
 const DROPPED_ELEMENTS = [
 	'script',
 	'style',
@@ -139,6 +154,14 @@ function looksLikeNumberHost(hostname: string): boolean {
 	return /^\d+$/.test(hostname) || /^0x/i.test(hostname);
 }
 
+/**
+ * Refuses anything but a public https page. This is a hostname-string check:
+ * the host is never resolved here. A custom DNS name that points at a private
+ * address, and a wildcard-DNS name that encodes one, both pass a string check.
+ * The wildcard services are denied by name below; a private address behind a
+ * custom name is prevented by the Cloudflare runtime, which cannot reach a
+ * private network from a Worker, not by this guard. See `worker/README.md`.
+ */
 export function checkUrl(raw: string): UrlCheck {
 	const candidate = raw.trim();
 
@@ -186,6 +209,15 @@ export function checkUrl(raw: string): UrlCheck {
 
 	if (LOCAL_SUFFIXES.some((suffix) => hostname.endsWith(suffix))) {
 		return reject('suffix');
+	}
+
+	if (
+		WILDCARD_DNS_SUFFIXES.some(
+			(suffix) =>
+				hostname === suffix.slice(1) || hostname.endsWith(suffix)
+		)
+	) {
+		return reject('host');
 	}
 
 	return { ok: true, url };

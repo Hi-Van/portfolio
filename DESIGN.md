@@ -177,7 +177,8 @@ the badge it makes the stamp read as an object rather than another line of text.
 - **Primary (`#131a2b`):** body text at the top of the hierarchy, and the fill of the social cells and the
   skip link.
 - **Secondary (`#2b3a8f`):** indigo. It marks measured values (`832,000`, `28.1%`), the initials in the
-  name, and the focus ring. Nothing else may use it.
+  name, and the focus ring. On `/ask/` it carries four more marks, listed under Agent page. Nothing else
+  may use it.
 - **Neutral (`#ffffff`):** the page and the ground under every control.
 - **Text (`#303645`):** running copy and nav links, one step off the ink so a heading always outranks it.
 - **Muted (`#5b6272`):** footer meta and secondary labels only.
@@ -305,6 +306,20 @@ The fit card's status column is 96px at desktop and 84px at phone widths. 96px h
 line beside a requirement; 84px is the narrowest that still does at 320, where the evidence link moves to
 the second track under the requirement instead of taking a third column.
 
+The card itself is a `--card` surface behind a `--line-strong` edge, the same fill as the composer field.
+A cited block that sits inside the transcript needs its own ground, or it reads as one more turn rather
+than an object the reader can check row by row.
+
+`--data` carries four marks here, where the portfolio gives it only measured values, the initials, and the
+focus ring. On `/ask/` it also colours the fit score, the sources and evidence links, and the follow-up
+arrows. The first three are values read from the site; the arrow is the affordance on the row that cites
+them. Nothing else on the page may use it, and the status tags keep their own meanings: `met` is `--data`,
+`partial` is `--ink`, and `not stated` is `--assume`.
+
+Small labels step down through 9.5, 10, 11.5, 12.5, 13.5, and 14px: the `bot` tag, the status tags, the
+time and the evidence, the foot, the follow-ups, and the requirement. They are interface sizes, not pixel
+sizes, so the 18px floor does not apply; every one of them is set in Instrument Sans.
+
 Pixel type stays at its 18px floor. The bot avatar's `V` is 18px and inline `code` inside a turn is 18px,
 against the concept's 15px and 14px. The floor is a rule of the face, not a preference: below 18px Geist
 Pixel stops drawing its grid, so a smaller `V` or code chip would be a geometric impostor rather than
@@ -323,8 +338,8 @@ full opacity; a collapsed first frame would read as a stuck row.
 
 - Don't round a control to a pill. If a corner looks too soft at 44px, the answer is a smaller radius, not half
   the height.
-- Don't use indigo for decoration. If it is not a measured value, the initials, or the focus ring, it is the
-  wrong colour.
+- Don't use indigo for decoration. If it is not a measured value, the initials, the focus ring, or one of
+  the four `/ask/` marks under Agent page, it is the wrong colour.
 - Don't set pixel type below 18px, and never with negative tracking. The face has one optical size; below the
   floor it stops being pixel type.
 - Don't add a third typeface. Two are in use.

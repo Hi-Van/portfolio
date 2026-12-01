@@ -16,7 +16,13 @@ export type AskResult =
 	| { ok: true; payload: AnswerPayload }
 	| { ok: false; failure: AskFailure };
 
-const TIMEOUT_MS = 30_000;
+/**
+ * The client ceiling. The Worker allows 8 s per page hop (up to three
+ * redirects, so up to 32 s of page reads) plus 25 s for the model call, which
+ * puts its worst case near 57 s. This ceiling sits above that, so the Worker's
+ * own budget decides a slow request; see `worker/README.md`.
+ */
+const TIMEOUT_MS = 60_000;
 const BODY_LIMIT = 8192;
 const encoder = new TextEncoder();
 

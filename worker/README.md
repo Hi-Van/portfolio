@@ -84,9 +84,11 @@ with `retry-after: 60`. Local tests carry the same binding.
 
 **CORS.** `ALLOWED_ORIGINS` is a comma-separated exact-match list, currently
 `https://vansiriso.uk`, `https://www.vansiriso.uk`, and
-`http://localhost:3100`. There is no wildcard and no suffix match, so no other
-site can spend a reader's rate limit. A request with no `Origin` header is
-allowed and gets no allow-origin header back.
+`http://localhost:3100`. There is no wildcard and no suffix match. CORS decides
+which origins can read a response, not which can send a request: a client that
+is not a browser is not bound by it, and a request with no `Origin` header is
+allowed and gets no allow-origin header back. The rate limit is what bounds
+spending, at 6 requests per 60 seconds per address.
 
 **Caps.** Every cap is enforced here, whatever the page does:
 
@@ -99,12 +101,32 @@ allowed and gets no allow-origin header back.
 | History | 6 messages, 1,000 characters each |
 | Model response | 1,200 tokens, 64,000 characters of content |
 | Link redirects | 3 |
-| Page fetch and model call | 8 s and 25 s |
+| Page fetch and model call | 8 s per hop and 25 s |
+| Client request ceiling | 60 s |
+
+The body is read in chunks and the reader is cancelled as soon as the byte count
+passes 8 KB, so a chunked request without `content-length` costs no more than
+the cap. A declared `content-length` over the cap is refused before the read.
+
+The client ceiling is 60 seconds and the Worker's worst case is near 57: up to
+four page hops at 8 seconds each (the first request plus three redirects) and 25
+seconds for the model call. The ceiling therefore sits above the Worker's own
+budget, so a slow request ends on the Worker's terms, not on a client timeout
+that fires first and shows a network failure for a request still in flight.
 
 A pasted link must be public `https` with no credentials and no port other than
 443. Anything else is refused before a request leaves the Worker, and a fetch
 failure returns a refusal payload instead of an error, so the page can tell the
 reader to paste the text.
+
+The link guard is a hostname-string check and never resolves the host. That
+leaves one known residual: a custom DNS name that points at a private address
+passes the string check. Known wildcard-DNS services that encode an address in
+the name (`nip.io`, `sslip.io`, `xip.io`, `localtest.me`, `lvh.me`, `vcap.me`,
+`traefik.me`) are denied by suffix, which covers `127.0.0.1.nip.io` and
+`169.254.169.254.nip.io`. Beyond that, a private address behind a custom name is
+prevented by the Cloudflare runtime, which cannot reach a private network from a
+Worker, not by this guard.
 
 ## Model provider
 

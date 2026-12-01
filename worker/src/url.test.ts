@@ -185,6 +185,15 @@ describe('checkUrl', () => {
 		});
 	});
 
+	it.each([
+		'https://127.0.0.1.nip.io',
+		'https://169.254.169.254.nip.io',
+		'https://foo.localtest.me',
+		'https://nip.io',
+	])('rejects the wildcard-dns name %s', (input) => {
+		expect(checkUrl(input)).toEqual({ ok: false, reason: 'host' });
+	});
+
 	it('rejects a link longer than 2048 characters', () => {
 		const long = `https://example.com/${'a'.repeat(2048)}`;
 
