@@ -86,7 +86,9 @@ jobs:
       options: --ipc=host
     timeout-minutes: 15
     strategy:
-      fail-fast: false
+      # A failing engine stops the rest, so a red master run costs one job
+      # instead of three. Off master the matrix holds chromium alone.
+      fail-fast: true
       matrix:
         project: ${{ fromJSON(needs.plan.outputs.projects) }}
     env:
