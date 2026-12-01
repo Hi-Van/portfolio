@@ -76,7 +76,7 @@ test('network: the built ask document names no font host', () => {
 
 	const html = readFileSync(path, 'utf8');
 
-	expect(html).toContain('ask-van');
+	expect(html).toContain('ask, or paste a job link');
 	expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
 	expect(html).not.toMatch(/https?:\/\/[^"']*\.woff2/);
 });

@@ -360,7 +360,8 @@ function parseFigures(value: unknown): Figure[] | null {
 	return figures;
 }
 
-function integer(value: unknown, min: number, max: number): number | null {	if (
+function integer(value: unknown, min: number, max: number): number | null {
+	if (
 		typeof value !== 'number' ||
 		!Number.isInteger(value) ||
 		value < min ||

@@ -72,8 +72,8 @@
 	--radius-secondary: var(--r-secondary);
 	--radius-surface: var(--r-surface);
 
-	--text-chat: var(--t-chat);
-	--text-chat--line-height: var(--chat-leading);
+	--text-cap: 20px;
+	--text-cap--line-height: 1.5;
 
 	--spacing-pad: var(--pad);
 	--spacing-section: var(--section);
@@ -130,10 +130,11 @@
 	--pad: 32px;
 	--section: 124px;
 
-	--chat: 860px;
-	--chat-pad: 24px;
-	--compose: 680px;
-	--chat-leading: 1.62;
+	--orb: 198px;
+	--stage: 1000px;
+	--col: 560px;
+	--panel-w: 556px;
+	--dock: 560px;
 	--bar-top: 16px;
 	--bar-h: 62px;
 
@@ -150,7 +151,6 @@
 	--t-body: 17px;
 	--t-small: 13px;
 	--t-micro: 11px;
-	--t-chat: 16.5px;
 
 	color-scheme: light;
 }
@@ -231,6 +231,7 @@
 @media (max-width: 861px) {
 	:root {
 		--bar-h: 56px;
+		--orb: 132px;
 	}
 }
 
@@ -238,8 +239,116 @@
 	:root {
 		--t-display: 38px;
 		--t-num: 30px;
-		--chat-pad: 18px;
-		--t-chat: 16px;
+	}
+}
+
+@layer components {
+	/* The voice stage. A grid, not a flex row: `align-content: center` centres
+	   the pair of columns in the page while `align-items: start` puts both on
+	   one top line, so the panel's top edge equals the orb's top edge. The two
+	   tracks transition, which is why this is not a utility. */
+	.stage {
+		grid-template-columns: minmax(0, var(--col)) 0px;
+		column-gap: 0px;
+		transition:
+			grid-template-columns 460ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			column-gap 460ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	.stage[data-state="media"] {
+		grid-template-columns: 336px minmax(0, var(--panel-w));
+		column-gap: 44px;
+	}
+
+	.stage__col {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	/* In the single column the orb and its status are one centred group; the
+	   captions and the starters keep the left edge of the field below. */
+	.orb,
+	.status {
+		align-self: center;
+	}
+
+	.stage[data-state="media"] .stage__col {
+		align-items: center;
+	}
+
+	/* The orb changes size between states, and the transition animates that
+	   box, so the canvas reads its own computed width instead of a scale. */
+	.orb {
+		display: block;
+		width: var(--orb);
+		height: var(--orb);
+		flex: none;
+		transition:
+			width 460ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			height 460ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	.stage[data-state="media"] .orb {
+		width: 132px;
+		height: 132px;
+	}
+
+	.stage__side {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		overflow: hidden;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 300ms ease-out;
+	}
+
+	.stage[data-state="media"] .stage__side {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	@media (max-width: 861px) {
+		/* One column: orb, status, captions, then the panel as the next grid
+		   row. That order is the contract. */
+		.stage {
+			grid-template-columns: minmax(0, 1fr) 0px;
+			align-content: start;
+			overflow-y: auto;
+			padding-top: 12px;
+		}
+
+		.stage[data-state="media"] {
+			grid-template-columns: minmax(0, 1fr);
+			column-gap: 0px;
+		}
+
+		.stage__side {
+			display: none;
+		}
+
+		.stage[data-state="media"] .stage__side {
+			display: flex;
+			grid-row: 2;
+			margin-top: 22px;
+			opacity: 1;
+		}
+
+		.stage[data-state="media"] .orb {
+			width: 88px;
+			height: 88px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.stage,
+		.stage__col,
+		.stage__side,
+		.orb {
+			transition: none;
+		}
 	}
 }
 
@@ -248,9 +357,10 @@
 		-webkit-text-size-adjust: 100%;
 	}
 
-	/* The ask page never scrolls the document; the transcript is the scroller.
-	   Both elements clip, or the html element reports the log's height and the
-	   page gains a second scrollbar. */
+	/* The ask page never scrolls the document. On a phone the stage is the only
+	   scroller; on desktop nothing scrolls but the caption's own box. Both
+	   elements clip, or the html element reports the stage's height and the page
+	   gains a second scrollbar. */
 	html:has(.ask),
 	body:has(.ask) {
 		height: 100%;

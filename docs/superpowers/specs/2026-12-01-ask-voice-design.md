@@ -284,6 +284,29 @@ Chromium has no voices, so the tests assert the muted/`responding` path and the 
 - Figures is included rather than deferred: the panel is half the page, and a panel with one
   artifact would be a different page.
 
+## Rulings from the builder check
+
+- **The caption** is `intro + closing` for `fit` and `figures`, and `paragraphs` for `answer` and
+  `refusal`. The artifact is never read aloud. A payload with no prose opens the panel immediately and
+  never enters `speaking`.
+- **Length.** The prompt caps the spoken answer at 90 words; the timer interval scales to an eleven
+  second budget, and speech is chunked on sentence ends so a dropped `onend` cannot strand the page.
+  There is no skip affordance — the answer is short by contract instead.
+- **A failure** puts its message in the caption, removes the panel, returns the starters, and sets the
+  status to `idle` with `ask again`. The dock is never left busy.
+- **On a phone** the caption drops its own scroll box, so the stage stays the only scroller.
+- **A new question always wins.** It aborts the in-flight request and cancels speech, at any phase.
+- **Muting mid-answer** continues the reveal on the timer from the current word. Unmuting does not
+  resume; the next answer uses the new setting.
+- **The starters** are fixed copy in `content/ask.ts` and never submit a live third-party URL.
+- **Follow-ups stay visible** when the panel is open, where the prototype hides the starters. This is a
+  deliberate deviation: the payload carries them, and hiding them wastes the model's work.
+- **The Worker changes more than one rule:** the schema gains `figures`, and the adapter maps it.
+- **History is the whole session**, capped at six turns, with the caption text as the assistant content.
+- **The orb observes `data-theme`** with a `MutationObserver`, not `useTheme`, because a separate hook
+  instance does not re-render when the header toggles the attribute.
+- **A plain answer shows its sources** under the caption, so the page's claim holds without an artifact.
+
 ## Size
 
 T3. More than 200 changed lines across more than five files, a contract change, and more than

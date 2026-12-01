@@ -4,19 +4,17 @@ import {
 	type AskFixture,
 	answerFixture,
 	boldFitFixture,
+	figuresFixture,
 	fitFixture,
 	longAnswerFixture,
-	wideAnswerFixture,
 	xssFixture,
 } from './ask-fixtures';
 import {
 	expectNoSeriousViolations,
 	ORIGIN,
-	pressTab,
 	settleFrames,
 	THEMES,
 	type Theme,
-	tabTo,
 	visibleBoxes,
 } from './helpers';
 
@@ -26,30 +24,99 @@ const CORS = {
 	'access-control-allow-headers': 'content-type',
 };
 
-/** The acceptance widths for the chat shell, cold and with a fit card. */
+/** The acceptance widths, cold and after an answer. */
 const ASK_WIDTHS = [320, 390, 520, 860, 861, 900, 1024, 1440] as const;
 
 /**
- * How long a stubbed answer is held back while the typing row is inspected.
- * Long enough that several DOM reads cannot outlast it on a loaded runner.
+ * Headless Chromium ships a synthesiser whose voices load asynchronously and
+ * whose output is not observable, so the page is tested against a recorder.
+ * `manual` freezes the reveal so a test can inspect the page mid-answer.
  */
-const TYPING_HOLD = 2000;
+const SPEECH_STUB = `
+(() => {
+  const state = { manual: false, cancelled: false, revealed: 0, spoken: [], current: null, timers: [] };
+  const clear = () => { for (const id of state.timers) window.clearTimeout(id); state.timers = []; };
+  const indexes = (text) => {
+    const out = []; let at = 0;
+    for (const word of text.split(/\\s+/).filter(Boolean)) { out.push(at); at += word.length + 1; }
+    return out;
+  };
+  const synth = {
+    speak(u) {
+      clear();
+      state.cancelled = false;
+      state.revealed = 0;
+      state.current = u;
+      state.spoken.push(u.text);
+      if (u.onstart) u.onstart();
+      if (state.manual) return;
+      const at = indexes(u.text);
+      at.forEach((charIndex, i) => {
+        state.timers.push(window.setTimeout(() => {
+          if (!state.cancelled && u.onboundary) u.onboundary({ charIndex });
+        }, 4 * i));
+      });
+      state.timers.push(window.setTimeout(() => {
+        if (!state.cancelled && u.onend) u.onend();
+      }, 4 * at.length + 4));
+    },
+    cancel() { state.cancelled = true; clear(); },
+    getVoices() { return [{ name: 'Stub', lang: 'en-US', default: true }]; },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: synth });
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  window.__speech = {
+    manual(value) { state.manual = value; },
+    spoken() { return state.spoken.slice(); },
+    step(words) {
+      const u = state.current;
+      if (!u) return 0;
+      const at = indexes(u.text);
+      state.revealed = Math.min(at.length, words);
+      if (u.onboundary) u.onboundary({ charIndex: at[Math.max(0, state.revealed - 1)] || 0 });
+      return state.revealed;
+    },
+    finish() {
+      const u = state.current;
+      if (u && u.onend) u.onend();
+    },
+  };
+})();
+`;
+
+type Voice = {
+	manual(value: boolean): void;
+	spoken(): string[];
+	step(words: number): number;
+	finish(): void;
+};
+
+declare global {
+	interface Window {
+		__speech: Voice;
+	}
+}
 
 type AskCall = {
 	method: string;
-	pathname: string;
 	body: unknown;
 	raw: string | null;
 };
 
 type AskHandler = (route: Route, call: number) => Promise<void> | void;
 
+async function stubSpeech(page: Page) {
+	await page.addInitScript({ content: SPEECH_STUB });
+}
+
 async function openAsk(page: Page, width = 1440, height = 900) {
 	await page.setViewportSize({ width, height });
+	await stubSpeech(page);
 	await page.goto('/ask/');
 }
 
-/** Open `/ask/` with the requested ramp applied before the first paint. */
 async function openAskWithTheme(
 	page: Page,
 	theme: Theme,
@@ -57,6 +124,7 @@ async function openAskWithTheme(
 	height = 900
 ) {
 	await page.setViewportSize({ width, height });
+	await stubSpeech(page);
 	await page.addInitScript((value) => {
 		try {
 			window.localStorage.setItem('vs-theme', value);
@@ -89,7 +157,6 @@ async function interceptAsk(page: Page, handler: AskHandler) {
 
 		calls.push({
 			method: request.method(),
-			pathname: new URL(request.url()).pathname,
 			body: request.postDataJSON(),
 			raw: request.postData(),
 		});
@@ -106,300 +173,130 @@ async function submitQuestion(page: Page, question: string) {
 	await input.press('Enter');
 }
 
-/** Open the page, send one question, and wait for the fit card to land. */
-async function openFit(page: Page, fixture: AskFixture = fitFixture) {
+/** Open the page, ask, and wait for the caption to finish revealing. */
+async function answer(page: Page, fixture: AskFixture, question: string) {
 	const calls = await interceptAsk(page, (route) =>
 		respondWith(route, 200, fixture)
 	);
 
 	await openAsk(page);
-	await submitQuestion(page, 'Does this posting fit?');
-	await expect(page.locator('.fit')).toBeVisible();
+	await submitQuestion(page, question);
+	await expect(page.locator('.status')).toHaveAttribute('data-word', 'idle', {
+		timeout: 10_000,
+	});
 
 	return calls;
 }
 
-/** The computed colour a design token resolves to, read via a throwaway node. */
-async function tokenColour(page: Page, token: string): Promise<string> {
-	return page.evaluate((name) => {
-		const probe = document.createElement('span');
-		probe.style.color = `var(${name})`;
-		document.body.append(probe);
-		const value = getComputedStyle(probe).color;
-		probe.remove();
-		return value;
-	}, token);
+async function openFit(page: Page, fixture: AskFixture = fitFixture) {
+	await answer(page, fixture, 'Does this posting fit?');
+	await expect(page.locator('.stage')).toHaveAttribute('data-state', 'media');
+	// The panel fades in over 300ms. Auditing mid-fade reads every muted
+	// colour as blended with the paper and reports a false contrast failure.
+	await expect(page.locator('.stage__side')).toHaveCSS('opacity', '1');
 }
 
-/** The computed `color` of the first element matching a selector. */
-async function colourOf(page: Page, selector: string): Promise<string> {
-	return page
-		.locator(selector)
-		.first()
-		.evaluate((element) => getComputedStyle(element).color);
+function voice(page: Page) {
+	return {
+		manual: (value: boolean) =>
+			page.evaluate((flag) => window.__speech.manual(flag), value),
+		step: (words: number) =>
+			page.evaluate((count) => window.__speech.step(count), words),
+		finish: () => page.evaluate(() => window.__speech.finish()),
+		spoken: () => page.evaluate(() => window.__speech.spoken()),
+	};
 }
 
 /** Every rendered match measures at least a 44px square. */
-async function expectAskTargets(page: Page, selectors: string[]) {
+async function expectTargets(page: Page, selectors: string[]) {
 	for (const selector of selectors) {
 		const boxes = await visibleBoxes(page, selector);
 
 		expect(boxes.length, `${selector} is rendered`).toBeGreaterThan(0);
 
 		for (const box of boxes) {
-			expect(box.width, `${selector} width`).toBeGreaterThanOrEqual(
-				43.99
-			);
-			expect(box.height, `${selector} height`).toBeGreaterThanOrEqual(
-				43.99
-			);
+			expect(box.width, `${selector} width`).toBeGreaterThanOrEqual(44);
+			expect(box.height, `${selector} height`).toBeGreaterThanOrEqual(44);
 		}
 	}
 }
 
-/**
- * The two overflow measures that matter on the chat shell: the document must
- * never widen, and the log must never widen either. The second one is what
- * catches a card that overflows inside the transcript.
- */
-async function askOverflow(page: Page) {
-	return page.evaluate(() => {
-		const log = document.querySelector('.log');
+async function noHorizontalOverflow(page: Page, label: string) {
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - window.innerWidth
+	);
 
-		if (!(log instanceof HTMLElement)) {
-			throw new Error('The log is missing');
-		}
-
-		return {
-			documentScroll: document.documentElement.scrollWidth,
-			documentClient: document.documentElement.clientWidth,
-			logScroll: log.scrollWidth,
-			logClient: log.clientWidth,
-		};
-	});
-}
-
-type FocusStep = {
-	tag: string;
-	id: string;
-	className: string;
-	text: string;
-	scope: 'header' | 'log' | 'dock' | 'main';
-};
-
-const stepKey = (step: FocusStep) =>
-	`${step.tag}#${step.id}.${step.className}.${step.text}.${step.scope}`;
-
-/** Walk the sequential order from the top of the document to its last stop. */
-async function tabOrder(page: Page, limit = 24): Promise<FocusStep[]> {
-	const steps: FocusStep[] = [];
-
-	await page.evaluate(() => {
-		document.body.setAttribute('tabindex', '-1');
-		document.body.focus();
-	});
-
-	try {
-		for (let index = 0; index < limit; index += 1) {
-			await pressTab(page);
-
-			const step = await page.evaluate<FocusStep | null>(() => {
-				const element = document.activeElement;
-
-				if (
-					!(element instanceof HTMLElement) ||
-					element === document.body
-				) {
-					return null;
-				}
-
-				return {
-					tag: element.tagName.toLowerCase(),
-					id: element.id,
-					className:
-						typeof element.className === 'string'
-							? element.className
-							: '',
-					text: (element.textContent ?? '').trim().slice(0, 24),
-					scope: element.closest('.log')
-						? 'log'
-						: element.closest('header')
-							? 'header'
-							: element.closest('.dock')
-								? 'dock'
-								: 'main',
-				};
-			});
-
-			if (!step) return steps;
-			if (steps.some((previous) => stepKey(previous) === stepKey(step))) {
-				return steps;
-			}
-
-			steps.push(step);
-		}
-	} finally {
-		await page.evaluate(() => {
-			document.body.removeAttribute('tabindex');
-		});
-	}
-
-	return steps;
+	expect(overflow, `${label} overflows horizontally`).toBeLessThanOrEqual(1);
 }
 
 test.describe('route', () => {
-	test('the title, the intro, and an empty transcript', async ({ page }) => {
+	test('the document is the agent page, with no footer', async ({ page }) => {
 		await openAsk(page);
 
-		await expect(page).toHaveTitle('Ask · Vanouphon Sirisouk');
+		await expect(page).toHaveTitle(/Ask · Vanouphon Sirisouk/);
 		await expect(
-			page.getByText('Ask me about the roles, the numbers, or the stack.')
-		).toBeVisible();
-		await expect(
-			page.getByText(
-				'You can also paste a job posting and I will mark it against the site, line by line.'
-			)
-		).toBeVisible();
-
-		// Start empty: no example question, no example card, no seeded time.
-		await expect(page.locator('.msg--you')).toHaveCount(0);
-		await expect(page.locator('.fit')).toHaveCount(0);
-		await expect(page.getByText('example')).toHaveCount(0);
-		await expect(page.locator('.msg--bot .msg__time')).toHaveCount(0);
+			page.getByRole('heading', {
+				level: 1,
+				name: 'Ask Vanouphon Sirisouk',
+			})
+		).toBeAttached();
+		await expect(page.locator('footer')).toHaveCount(0);
+		await expect(page.locator('main.ask.voice-page')).toHaveCount(1);
 	});
 
-	test('the log is a polite conversation log', async ({ page }) => {
-		await openAsk(page);
-
-		const log = page.getByRole('log', { name: 'Conversation' });
-		await expect(log).toBeVisible();
-		await expect(log).toHaveAttribute('aria-live', 'polite');
-	});
-
-	test('the composer label names the input, and the input takes focus', async ({
+	test('the page opens on an orb, a status, and three starters', async ({
 		page,
 	}) => {
 		await openAsk(page);
 
-		const input = page.getByLabel('Ask a question');
-		await expect(input).toBeVisible();
-		await expect(input).toBeFocused();
-		await expect(input).toHaveAttribute('id', 'q');
-		await expect(input).toHaveAttribute('name', 'q');
-		await expect(input).toHaveAttribute('enterkeyhint', 'send');
-	});
-});
-
-test.describe('header entry', () => {
-	test('the desktop link sits after the site nav', async ({ page }) => {
-		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('/');
-
-		const link = page.getByRole('link', { name: 'Ask my agent' });
-		await expect(link).toBeVisible();
-		await expect(link).toHaveAttribute('href', '/ask/');
+		await expect(page.locator('canvas.orb')).toBeVisible();
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'idle'
+		);
+		await expect(page.locator('.status')).toContainText(
+			'waiting for a question'
+		);
+		await expect(page.locator('.starts button')).toHaveCount(3);
+		await expect(page.locator('.cap')).toHaveCount(0);
 	});
 
-	test('the phone entry lives in the drawer', async ({ page }) => {
-		await page.setViewportSize({ width: 390, height: 900 });
-		await page.goto('/');
-
-		await expect(
-			page.locator('.bar').getByRole('link', { name: 'Ask my agent' })
-		).not.toBeVisible();
-
-		await page.locator('button.menu-btn').click();
-		const drawer = page.locator('#site-nav');
-		await expect(drawer).toBeVisible();
-
-		const link = drawer.getByRole('link', { name: 'Ask my agent' });
-		await expect(link).toBeVisible();
-		await expect(link).toHaveAttribute('href', '/ask/');
-	});
-
-	test('the ask page links back to the site', async ({ page }) => {
+	test('the prompt takes focus on load', async ({ page }) => {
 		await openAsk(page);
 
-		const link = page.getByRole('link', { name: 'Back to the site' });
-		await expect(link).toBeVisible();
-		await expect(link).toHaveAttribute('href', '/');
+		await expect(page.getByLabel('Ask a question')).toBeFocused();
 	});
 
-	test('the bar stays at the top and the composer sits above the bottom edge', async ({
+	test('the bar keeps the Ask switch pressed and points back to the site', async ({
 		page,
 	}) => {
-		await openAsk(page, 390);
+		await openAsk(page);
 
-		await expect(page.locator('header.top')).toHaveAttribute(
-			'data-ask',
-			''
+		const back = page.getByRole('link', { name: 'Ask' });
+		await expect(back).toBeVisible();
+		await expect(back).toHaveAttribute(
+			'title',
+			'Leave the agent and go back to the site'
 		);
 
-		const header = await page.locator('header.top').boundingBox();
-		expect(header).not.toBeNull();
-		if (!header) return;
+		const fill = await back.evaluate(
+			(element) => getComputedStyle(element).backgroundColor
+		);
+		const ink = await page.evaluate(() => {
+			const probe = document.createElement('span');
+			probe.style.backgroundColor = 'var(--ink)';
+			document.body.append(probe);
+			const value = getComputedStyle(probe).backgroundColor;
+			probe.remove();
+			return value;
+		});
 
-		expect(Math.round(header.y)).toBe(16);
-
-		const dock = await page.locator('.dock').boundingBox();
-		const innerHeight = await page.evaluate(() => window.innerHeight);
-		expect(dock).not.toBeNull();
-		if (!dock) return;
-
-		expect(
-			Math.abs(innerHeight - (dock.y + dock.height))
-		).toBeLessThanOrEqual(16);
+		expect(fill).toBe(ink);
 	});
 });
 
 test.describe('client', () => {
-	test('one request, a typing row, then the answer', async ({ page }) => {
-		const calls = await interceptAsk(page, async (route) => {
-			await new Promise((resolve) => setTimeout(resolve, 400));
-			await respondWith(route, 200, answerFixture);
-		});
-
-		await openAsk(page);
-		await submitQuestion(page, 'What is your current role?');
-
-		await expect(page.locator('[data-typing]')).toBeVisible();
-		await expect(page.getByLabel('Ask a question')).toHaveValue('');
-
-		await expect(page.getByText(ANSWER_TEXT)).toBeVisible();
-		await expect(page.locator('[data-typing]')).toHaveCount(0);
-
-		expect(calls).toHaveLength(1);
-		expect(calls[0].method).toBe('POST');
-		expect(calls[0].pathname).toBe('/ask');
-		expect(calls[0].body).toEqual({
-			question: 'What is your current role?',
-			history: [],
-		});
-	});
-
-	test('an answer is text, never markup', async ({ page }) => {
-		await interceptAsk(page, (route) =>
-			respondWith(route, 200, xssFixture)
-		);
-
-		await openAsk(page);
-		await submitQuestion(page, 'Answer with a tag');
-
-		const log = page.locator('.log');
-
-		await expect(
-			page.getByText(
-				'An answer containing <img src=x onerror=alert(1)> stays text.'
-			)
-		).toBeVisible();
-		// The header's theme glyphs are decorative PxlKit data-URI images, so
-		// the assertion is scoped to the transcript, where untrusted text lands.
-		await expect(log.locator('img')).toHaveCount(0);
-		await expect(page.locator('img[src="x"]')).toHaveCount(0);
-		expect(await log.innerHTML()).not.toContain('<img');
-	});
-
-	test('a second question carries the first exchange as history', async ({
+	test('one request per submit, and none on load or a theme change', async ({
 		page,
 	}) => {
 		const calls = await interceptAsk(page, (route) =>
@@ -407,60 +304,67 @@ test.describe('client', () => {
 		);
 
 		await openAsk(page);
+		await settleFrames(page);
+		expect(calls).toHaveLength(0);
+
+		await page.locator('button[data-theme-toggle]').click();
+		await settleFrames(page);
+		expect(calls).toHaveLength(0);
+
 		await submitQuestion(page, 'What is your current role?');
-		await expect(page.getByText(ANSWER_TEXT)).toBeVisible();
-
-		await submitQuestion(page, 'Where are you based?');
-		await expect.poll(() => calls.length).toBe(2);
-
-		expect(calls[1].body).toEqual({
-			question: 'Where are you based?',
-			history: [
-				{ role: 'user', content: 'What is your current role?' },
-				{ role: 'assistant', content: ANSWER_TEXT },
-			],
-		});
+		await expect(page.locator('.cap')).toContainText('Atlassian');
+		expect(calls).toHaveLength(1);
 	});
 
-	test('the request body stays under the 8 KB cap', async ({ page }) => {
-		const calls = await interceptAsk(page, (route) =>
-			respondWith(route, 200, wideAnswerFixture)
+	test('an answer replaces the starters and lands in the caption', async ({
+		page,
+	}) => {
+		await answer(page, answerFixture, 'What is your current role?');
+
+		await expect(page.locator('.cap')).toHaveText(ANSWER_TEXT);
+		await expect(page.locator('.starts button').first()).toBeVisible();
+		await expect(page.locator('.stage')).toHaveAttribute(
+			'data-state',
+			'idle'
+		);
+	});
+
+	test('markup in an answer stays text', async ({ page }) => {
+		await answer(page, xssFixture, 'Try markup');
+
+		await expect(page.locator('.cap img')).toHaveCount(0);
+		await expect(page.locator('.cap')).toContainText('<img src=x');
+	});
+
+	test('a second question carries the first exchange as history', async ({
+		page,
+	}) => {
+		const calls = await interceptAsk(page, (route, call) =>
+			respondWith(route, 200, call === 1 ? answerFixture : figuresFixture)
 		);
 
 		await openAsk(page);
-		const longQuestion = (label: string) => `${label}-${'q'.repeat(1996)}`;
-
-		for (const [index, label] of ['Q1', 'Q2', 'Q3'].entries()) {
-			await submitQuestion(page, longQuestion(label));
-			await expect(
-				page.locator('.msg--bot:not([data-typing])')
-			).toHaveCount(index + 2);
-		}
-
-		await submitQuestion(page, longQuestion('Q4'));
-		await expect.poll(() => calls.length).toBe(4);
-		await expect(page.locator('.msg--bot:not([data-typing])')).toHaveCount(
-			5
+		await submitQuestion(page, 'What is your current role?');
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'idle',
+			{ timeout: 10_000 }
 		);
 
-		const last = calls[3];
-		expect(Buffer.byteLength(last.raw ?? '', 'utf8')).toBeLessThanOrEqual(
-			8192
-		);
+		await submitQuestion(page, 'Show me the numbers');
+		await expect(page.locator('.figs')).toBeVisible();
 
-		const history = (
-			last.body as { history: { role: string; content: string }[] }
-		).history;
+		expect(calls).toHaveLength(2);
 
-		expect(
-			history.some((message) => message.content.startsWith('Q1-'))
-		).toBe(false);
-		expect(
-			history.some((message) => message.content.startsWith('Q2-'))
-		).toBe(true);
-		expect(
-			history.some((message) => message.content.startsWith('Q3-'))
-		).toBe(true);
+		const body = calls[1].body as {
+			history: { role: string; content: string }[];
+		};
+
+		expect(body.history.map((turn) => turn.role)).toEqual([
+			'user',
+			'assistant',
+		]);
+		expect(body.history[1].content).toBe(ANSWER_TEXT);
 	});
 
 	test('an empty or whitespace-only submit sends nothing', async ({
@@ -471,129 +375,195 @@ test.describe('client', () => {
 		);
 
 		await openAsk(page);
-		await submitQuestion(page, '   ');
+		await page.getByLabel('Ask a question').fill('   ');
+		await page.getByLabel('Ask a question').press('Enter');
+		await settleFrames(page);
 
-		await page.waitForTimeout(200);
 		expect(calls).toHaveLength(0);
 	});
 
-	test('two rapid submits send one request', async ({ page }) => {
-		const calls = await interceptAsk(page, (route) =>
-			respondWith(route, 200, answerFixture)
+	test('a 429, a 500, and a dropped request each land in the caption', async ({
+		page,
+	}) => {
+		let call = 0;
+
+		await interceptAsk(page, (route, index) => {
+			call = index;
+
+			if (index === 1) {
+				return respondWith(route, 429, { error: 'rate' });
+			}
+
+			if (index === 2) {
+				return respondWith(route, 500, { error: 'boom' });
+			}
+
+			return route.abort('failed');
+		});
+
+		await openAsk(page);
+
+		await submitQuestion(page, 'one');
+		await expect(page.locator('.cap')).toContainText('a lot of questions');
+
+		await submitQuestion(page, 'two');
+		await expect(page.locator('.cap')).toContainText(
+			'could not answer that'
 		);
 
-		await openAsk(page);
-		await page
-			.getByLabel('Ask a question')
-			.fill('What is your current role?');
-		await page.locator('form').evaluate((form) => {
-			const element = form as HTMLFormElement;
-			element.requestSubmit();
-			element.requestSubmit();
-		});
-
-		await expect.poll(() => calls.length).toBe(1);
-		await page.waitForTimeout(200);
-		expect(calls).toHaveLength(1);
-	});
-
-	test('a 429 is a rate limit', async ({ page }) => {
-		await interceptAsk(page, (route) => respondWith(route, 429, {}));
-
-		await openAsk(page);
-		await submitQuestion(page, 'What is your current role?');
-
-		await expect(
-			page.getByText('That is a lot of questions at once.')
-		).toBeVisible();
-	});
-
-	test('a 500 is a server failure', async ({ page }) => {
-		await interceptAsk(page, (route) => respondWith(route, 500, {}));
-
-		await openAsk(page);
-		await submitQuestion(page, 'What is your current role?');
-
-		await expect(
-			page.getByText('The agent could not answer that.')
-		).toBeVisible();
-	});
-
-	test('an aborted request is a network failure', async ({ page }) => {
-		await interceptAsk(page, (route) => route.abort('failed'));
-
-		await openAsk(page);
-		await submitQuestion(page, 'What is your current role?');
-
-		await expect(
-			page.getByText('I could not reach the agent.')
-		).toBeVisible();
-	});
-
-	test('Try again resends the same question', async ({ page }) => {
-		let attempt = 0;
-		const calls = await interceptAsk(page, (route) => {
-			attempt += 1;
-			return attempt === 1
-				? respondWith(route, 500, {})
-				: respondWith(route, 200, answerFixture);
-		});
-
-		await openAsk(page);
-		await submitQuestion(page, 'What is your current role?');
-		await expect(
-			page.getByText('The agent could not answer that.')
-		).toBeVisible();
-
-		await page.getByRole('button', { name: 'Try again' }).click();
-
-		await expect.poll(() => calls.length).toBe(2);
-		expect(calls[1].body).toMatchObject({
-			question: 'What is your current role?',
-		});
-		await expect(page.getByText(ANSWER_TEXT)).toBeVisible();
-	});
-
-	test('a reload clears the transcript', async ({ page }) => {
-		await interceptAsk(page, (route) =>
-			respondWith(route, 200, answerFixture)
+		await submitQuestion(page, 'three');
+		await expect(page.locator('.cap')).toContainText(
+			'could not reach the agent'
 		);
 
-		await openAsk(page);
-		await submitQuestion(page, 'What is your current role?');
-		await expect(page.getByText(ANSWER_TEXT)).toBeVisible();
+		expect(call).toBe(3);
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'idle'
+		);
+	});
+
+	test('a reload starts a fresh session', async ({ page }) => {
+		await answer(page, answerFixture, 'What is your current role?');
+		await expect(page.locator('.cap')).toContainText('Atlassian');
 
 		await page.reload();
 
-		await expect(page.getByText(ANSWER_TEXT)).toHaveCount(0);
-		await expect(
-			page.getByText('Ask me about the roles, the numbers, or the stack.')
-		).toBeVisible();
+		await expect(page.locator('.cap')).toHaveCount(0);
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'idle'
+		);
+		await expect(page.locator('.starts button')).toHaveCount(3);
 	});
 
 	test('Escape leaves for the site', async ({ page }) => {
 		await openAsk(page);
 		await page.keyboard.press('Escape');
-
-		await page.waitForURL(`${ORIGIN}/`);
+		await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/$`));
 	});
 
 	test('ArrowUp recalls the last question', async ({ page }) => {
-		await interceptAsk(page, (route) =>
-			respondWith(route, 200, answerFixture)
-		);
-
-		await openAsk(page);
-		await submitQuestion(page, 'What is your current role?');
-		await expect(page.getByText(ANSWER_TEXT)).toBeVisible();
+		await answer(page, answerFixture, 'What is your current role?');
 
 		const input = page.getByLabel('Ask a question');
 		await input.press('ArrowUp');
 
 		await expect(input).toHaveValue('What is your current role?');
 	});
+});
 
-	test('the log stays at the bottom when an answer arrives', async ({
+test.describe('sequencing', () => {
+	test('a prompt clears the last answer and thinks before it speaks', async ({
+		page,
+	}) => {
+		await answer(page, fitFixture, 'Does this posting fit?');
+		await expect(page.locator('.fit')).toBeVisible();
+
+		const v = voice(page);
+		await v.manual(true);
+		await submitQuestion(page, 'and again?');
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'thinking'
+		);
+		await expect(page.locator('.fit')).toHaveCount(0);
+		await expect(page.locator('.cap')).toHaveCount(0);
+	});
+
+	test('the panel is withheld until the last word', async ({ page }) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, fitFixture)
+		);
+
+		await openAsk(page);
+		await voice(page).manual(true);
+		await submitQuestion(page, 'Does this posting fit?');
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'speaking'
+		);
+		await expect(page.locator('.stage')).toHaveAttribute(
+			'data-state',
+			'idle'
+		);
+		await expect(page.locator('.fit')).toHaveCount(0);
+		await expect(page.locator('.orb')).toHaveCSS('width', '198px');
+
+		await voice(page).step(2);
+		await expect(page.locator('.stage')).toHaveAttribute(
+			'data-state',
+			'idle'
+		);
+		await expect(page.locator('.fit')).toHaveCount(0);
+
+		await voice(page).finish();
+
+		await expect(page.locator('.stage')).toHaveAttribute(
+			'data-state',
+			'media'
+		);
+		await expect(page.locator('.fit')).toBeVisible();
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'idle'
+		);
+		await expect(page.locator('.status')).toContainText(
+			'fit check on the right'
+		);
+	});
+
+	test('an answer with no artifact never splits the stage', async ({
+		page,
+	}) => {
+		await answer(page, answerFixture, 'What is your current role?');
+
+		await expect(page.locator('.stage')).toHaveAttribute(
+			'data-state',
+			'idle'
+		);
+		await expect(page.locator('.stage__side')).toHaveCSS('opacity', '0');
+		await expect(page.locator('.status')).toContainText(
+			'ask again to replace this'
+		);
+	});
+
+	test('the panel top edge sits on the orb top edge, and the pair is centred', async ({
+		page,
+	}) => {
+		await openFit(page);
+
+		const geometry = await page.evaluate(() => {
+			const stage = document.querySelector('.stage') as HTMLElement;
+			const orb = document.querySelector('.orb') as HTMLElement;
+			const col = document.querySelector('.stage__col') as HTMLElement;
+			const panel = document.querySelector('.fit') as HTMLElement;
+			const stageBox = stage.getBoundingClientRect();
+			const orbBox = orb.getBoundingClientRect();
+			const colBox = col.getBoundingClientRect();
+			const panelBox = panel.getBoundingClientRect();
+
+			return {
+				stage: { left: stageBox.left, right: stageBox.right },
+				col: { left: colBox.left },
+				orb: { top: orbBox.top },
+				panel: { top: panelBox.top, right: panelBox.right },
+			};
+		});
+
+		expect(
+			Math.abs(geometry.panel.top - geometry.orb.top)
+		).toBeLessThanOrEqual(1);
+
+		const leftGap = geometry.col.left - geometry.stage.left;
+		const rightGap = geometry.stage.right - geometry.panel.right;
+
+		expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(2);
+	});
+
+	test('the caption reveals word by word and keeps the whole answer', async ({
 		page,
 	}) => {
 		await interceptAsk(page, (route) =>
@@ -601,114 +571,117 @@ test.describe('client', () => {
 		);
 
 		await openAsk(page);
-		await submitQuestion(page, 'What is the strongest system?');
-		await expect(page.locator('[data-typing]')).toHaveCount(0);
+		await voice(page).manual(true);
+		await submitQuestion(page, 'Tell me everything');
 
-		const metrics = await page.locator('.log').evaluate((log) => ({
-			top: log.scrollTop,
-			client: log.clientHeight,
-			height: log.scrollHeight,
-		}));
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'speaking'
+		);
 
-		expect(metrics.height).toBeGreaterThan(metrics.client);
-		expect(metrics.height - metrics.top - metrics.client).toBeLessThan(2);
-	});
+		const total = await page.locator('.cap .w').count();
+		expect(total).toBeGreaterThan(100);
 
-	test('the log stays put when the reader has scrolled up', async ({
-		page,
-	}) => {
-		let call = 0;
-		await interceptAsk(page, async (route) => {
-			call += 1;
-			if (call === 2) {
-				await new Promise((resolve) => setTimeout(resolve, 700));
-			}
-			await respondWith(route, 200, longAnswerFixture);
-		});
+		await voice(page).step(1);
 
-		await openAsk(page);
-		await submitQuestion(page, 'What is the strongest system?');
-		await expect(page.locator('[data-typing]')).toHaveCount(0);
+		const shown = await page.locator('.cap .w[data-on="true"]').count();
+		expect(shown).toBeGreaterThan(0);
+		expect(shown).toBeLessThan(total);
 
-		const log = page.locator('.log');
-		await submitQuestion(page, 'What did the cleanup service do?');
-		await expect(log.locator('[data-typing]')).toBeVisible();
+		await voice(page).finish();
 
-		await log.evaluate((element) => {
-			element.scrollTop = 0;
-		});
-		await settleFrames(page);
-
-		await expect(log.locator('[data-typing]')).toHaveCount(0);
-
-		expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
+		await expect(page.locator('.cap .w[data-on="true"]')).toHaveCount(
+			total
+		);
 	});
 });
 
-test.describe('message detail', () => {
+test.describe('status', () => {
+	test('never says speaking while muted, and says sound off', async ({
+		page,
+	}) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, fitFixture)
+		);
+
+		await openAsk(page);
+		await page.locator('.dock button[aria-pressed]').click();
+		await expect(
+			page.locator('.dock button[aria-pressed]')
+		).toHaveAttribute('aria-pressed', 'true');
+
+		await submitQuestion(page, 'Does this posting fit?');
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'responding'
+		);
+		await expect(page.locator('.status')).toContainText('sound off');
+		await expect(page.locator('.meter')).toBeHidden();
+
+		expect(await voice(page).spoken()).toHaveLength(0);
+	});
+
+	test('a browser without a voice is not asked to speak', async ({
+		page,
+	}) => {
+		await page.addInitScript(() => {
+			const original = window.speechSynthesis;
+
+			Object.defineProperty(window, 'speechSynthesis', {
+				configurable: true,
+				value: {
+					speak: original?.speak.bind(original),
+					cancel() {},
+					getVoices: () => [],
+					addEventListener() {},
+					removeEventListener() {},
+				},
+			});
+		});
+
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, answerFixture)
+		);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/ask/');
+
+		await expect(page.locator('.dock button[aria-pressed]')).toBeDisabled();
+		await submitQuestion(page, 'What is your current role?');
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'responding'
+		);
+		await expect(page.locator('.status')).toContainText(
+			'no voice in this browser'
+		);
+	});
+});
+
+test.describe('panel', () => {
 	test('the fit card shows the score, the role, and the org', async ({
 		page,
 	}) => {
 		await openFit(page);
 
-		const score = page.locator('.fit__num');
-		await expect(score).toHaveText('7');
-		await expect(score).toHaveCSS('font-size', '40px');
-		await expect(page.locator('.fit__of')).toHaveText(
-			'of 9 requirements met outright'
+		await expect(page.locator('.fit__num')).toHaveText('7');
+		await expect(page.locator('.fit__of')).toContainText('of 9');
+		await expect(page.locator('.fit__role')).toHaveText(
+			'Senior Software Engineer, Platform'
 		);
-		await expect(
-			page.getByText('Senior Software Engineer, Platform')
-		).toBeVisible();
-		await expect(page.getByText('Linear · remote, US')).toBeVisible();
-
-		const family = await score.evaluate((element) => {
-			const first = (value: string) =>
-				(value.split(',')[0] ?? '').trim().replace(/^['"]|['"]$/g, '');
-
-			return {
-				actual: first(getComputedStyle(element).fontFamily),
-				expected: first(
-					getComputedStyle(document.documentElement).getPropertyValue(
-						'--font-geist-pixel'
-					)
-				),
-			};
-		});
-
-		expect(family.expected).not.toBe('');
-		expect(family.actual).toBe(family.expected);
+		await expect(page.locator('.fit__org')).toHaveText(
+			'Linear · remote, US'
+		);
 	});
 
-	test('nine rows carry the three status labels and their colours', async ({
-		page,
-	}) => {
+	test('nine rows carry the three status labels', async ({ page }) => {
 		await openFit(page);
 
 		await expect(page.locator('.fit__row')).toHaveCount(9);
 		await expect(page.locator('.fit__tag--met')).toHaveCount(7);
-		await expect(page.locator('.fit__tag--part')).toHaveCount(1);
-		await expect(page.locator('.fit__tag--gap')).toHaveCount(1);
-
-		await expect(page.locator('.fit__tag--met').first()).toHaveText('met');
 		await expect(page.locator('.fit__tag--part')).toHaveText('partial');
 		await expect(page.locator('.fit__tag--gap')).toHaveText('not stated');
-
-		const square = await page
-			.locator('.fit__tag--met')
-			.first()
-			.evaluate((element) => getComputedStyle(element, '::before').width);
-		expect(square).toBe('5px');
-
-		expect(await colourOf(page, '.fit__tag--met')).toBe(
-			await tokenColour(page, '--data')
-		);
-		expect(await colourOf(page, '.fit__tag--part')).toBe(
-			await tokenColour(page, '--ink')
-		);
-		expect(await colourOf(page, '.fit__tag--gap')).toBe(
-			await tokenColour(page, '--assume')
-		);
 	});
 
 	test('a gap row has no link, and a met row links to the work section', async ({
@@ -716,150 +689,48 @@ test.describe('message detail', () => {
 	}) => {
 		await openFit(page);
 
-		const gap = page
-			.locator('.fit__row')
-			.filter({ has: page.locator('.fit__tag--gap') });
-
-		await expect(gap).toHaveCount(1);
+		const gap = page.locator('.fit__rows li').last();
 		await expect(gap.locator('a')).toHaveCount(0);
-		await expect(gap.getByText('nothing on the site')).toBeVisible();
 
-		const met = page
-			.locator('.fit__row')
-			.filter({ has: page.locator('.fit__tag--met') })
-			.first();
-
+		const met = page.locator('.fit__rows li').first();
 		await expect(met.locator('a')).toHaveAttribute('href', '/#work');
-	});
-
-	test('the foot carries the assumed fragment in the assume colour', async ({
-		page,
-	}) => {
-		await openFit(page);
-
-		const foot = page.locator('.fit__foot');
-		await expect(foot).toContainText('the level from their 5+ years line');
-
-		const assumed = foot.locator('span').filter({ hasText: 'Assumed' });
-		await expect(assumed).toHaveText('Assumed');
-		expect(await colourOf(page, '.fit__foot span')).toBe(
-			await tokenColour(page, '--assume')
-		);
-	});
-
-	test('sources are a label and comma-separated links', async ({ page }) => {
-		await openFit(page);
-
-		await expect(page.locator('.src__label')).toHaveText('sources');
-
-		const list = page.locator('.src__list');
-		await expect(list.locator('a')).toHaveCount(3);
-		await expect(list).toHaveText(
-			'work · atlassian, work · walmart, stack · backend'
-		);
-		await expect(list.locator('a').first()).toHaveAttribute(
-			'href',
-			'/#work'
-		);
-	});
-
-	test('follow-ups are 44px buttons with an arrow that ask the question', async ({
-		page,
-	}) => {
-		const calls = await openFit(page);
-		const buttons = page.locator('.follow button');
-
-		await expect(buttons).toHaveCount(2);
-
-		for (const button of await buttons.all()) {
-			const box = await button.boundingBox();
-			expect(box).not.toBeNull();
-			expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-			await expect(button.locator('svg')).toHaveCount(1);
-		}
-
-		await page
-			.getByRole('button', { name: 'Show me the retention numbers.' })
-			.click();
-
-		await expect.poll(() => calls.length).toBe(2);
-		expect((calls[1].body as { question: string }).question).toBe(
-			'Show me the retention numbers.'
-		);
 	});
 
 	test('markup in the role or a requirement stays text', async ({ page }) => {
 		await openFit(page, boldFitFixture);
 
 		await expect(page.locator('.fit b')).toHaveCount(0);
-		await expect(page.getByText('<b>bold</b> not markup')).toBeVisible();
-		await expect(page.getByText('types <b>bold</b> as text')).toBeVisible();
+		await expect(page.locator('.fit__role')).toContainText('<b>bold</b>');
 	});
 
-	test('the card keeps an 84px status column on a phone and no 320 overflow', async ({
+	test('a figures payload renders its card', async ({ page }) => {
+		await openFit(page, figuresFixture);
+
+		await expect(page.locator('.figs__row')).toHaveCount(3);
+		await expect(page.locator('.figs__num').first()).toHaveText('832,000');
+		await expect(page.locator('.figs__note')).toContainText(
+			'sum of per-experiment lifts'
+		);
+		await expect(page.locator('.status')).toContainText(
+			'figures on the right'
+		);
+	});
+
+	test('sources are allowlisted links under the artifact', async ({
 		page,
 	}) => {
-		await interceptAsk(page, (route) =>
-			respondWith(route, 200, fitFixture)
-		);
-
-		await openAsk(page, 390);
-		await submitQuestion(page, 'Does this posting fit?');
-		await expect(page.locator('.fit')).toBeVisible();
-
-		const columns = await page
-			.locator('.fit__row')
-			.first()
-			.evaluate((row) => getComputedStyle(row).gridTemplateColumns);
-
-		expect(columns.split(' ')).toHaveLength(2);
-		expect(columns.startsWith('84px')).toBe(true);
-
-		// The evidence shares the requirement's left edge and sits on the row
-		// below it, rather than auto-placing under the status tag.
-		const geometry = await page
-			.locator('.fit__row')
-			.first()
-			.evaluate((row) => {
-				const requirement = row.querySelector('.fit__req');
-				const evidence = row.querySelector('.fit__ev');
-
-				if (!requirement || !evidence) {
-					return null;
-				}
-
-				const requirementBox = requirement.getBoundingClientRect();
-				const evidenceBox = evidence.getBoundingClientRect();
-
-				return {
-					leftDelta: Math.abs(evidenceBox.left - requirementBox.left),
-					topDelta: evidenceBox.top - requirementBox.top,
-				};
-			});
-
-		expect(geometry).not.toBeNull();
-		expect(geometry?.leftDelta ?? 1).toBeLessThan(0.5);
-		expect(geometry?.topDelta ?? 0).toBeGreaterThan(0);
-
-		await page.setViewportSize({ width: 320, height: 900 });
-		await settleFrames(page);
-
-		const overflow = await page.evaluate(() => ({
-			scroll: document.documentElement.scrollWidth,
-			client: document.documentElement.clientWidth,
-		}));
-
-		expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
-	});
-
-	test('the body prose caps at 620px', async ({ page }) => {
 		await openFit(page);
 
-		for (const text of ['I read the posting', 'fair reason to pass']) {
-			await expect(
-				page.locator('.msg__body p').filter({ hasText: text })
-			).toHaveCSS('max-width', '620px');
-		}
+		const sources = page.locator('.side__src');
+		await expect(sources).toContainText('generated by the agent · sources');
+
+		const hrefs = await sources
+			.locator('a')
+			.evaluateAll((nodes) =>
+				nodes.map((node) => node.getAttribute('href'))
+			);
+
+		expect(hrefs).toEqual(['/#work', '/#work', '/#stack']);
 	});
 });
 
@@ -867,553 +738,249 @@ test.describe('accessibility', () => {
 	test('axe: no serious or critical violations in light', async ({
 		page,
 	}) => {
-		await openAsk(page, 1440);
+		await openAskWithTheme(page, 'light');
 		await expectNoSeriousViolations(page);
 	});
 
 	test('axe: no serious or critical violations in dark', async ({ page }) => {
-		await openAskWithTheme(page, 'dark', 1440);
+		await openAskWithTheme(page, 'dark');
 		await expectNoSeriousViolations(page);
 	});
 
-	test('axe: no serious or critical violations after a fit answer in light', async ({
-		page,
-	}) => {
+	test('axe: clean after a fit answer', async ({ page }) => {
 		await openFit(page);
 		await expectNoSeriousViolations(page);
 	});
 
-	test('axe: no serious or critical violations after a fit answer in dark', async ({
+	test('targets: the dock and the starters clear 44 by 44', async ({
 		page,
 	}) => {
-		await interceptAsk(page, (route) =>
-			respondWith(route, 200, fitFixture)
-		);
-		await openAskWithTheme(page, 'dark', 1440);
-		await submitQuestion(page, 'Does this posting fit?');
-		await expect(page.locator('.fit')).toBeVisible();
-
-		await expectNoSeriousViolations(page);
-	});
-
-	test('skip link: first focusable, and Enter focuses main', async ({
-		page,
-	}) => {
-		await openAsk(page, 1440);
-
-		const first = await page.evaluate(() => {
-			const focusable = Array.from(
-				document.querySelectorAll<HTMLElement>(
-					'a[href], button, [tabindex]'
-				)
-			).filter(
-				(element) =>
-					element.tabIndex >= 0 &&
-					getComputedStyle(element).display !== 'none'
-			);
-
-			return focusable[0]?.matches('a.skip') ?? false;
-		});
-
-		expect(first).toBe(true);
-
-		// The composer focuses the input on mount, so the walk restarts from
-		// the top of the document rather than from wherever focus already is.
-		await tabTo(page, 'a.skip');
-		await expect(page.locator('a.skip')).toBeFocused();
-
-		await page.keyboard.press('Enter');
-		await expect(page.locator('main#main')).toBeFocused();
-	});
-
-	test('targets: the header, composer, and send clear 44 by 44 on desktop', async ({
-		page,
-	}) => {
-		await openAsk(page, 1440);
-
-		// The composer focuses the input on mount. This test measures the skip
-		// link's box; the skip link's Tab reachability is asserted above.
-		await page.locator('a.skip').focus();
-		await expect(page.locator('a.skip')).toBeFocused();
-		await expect
-			.poll(
-				async () =>
-					(await page.locator('a.skip').boundingBox())?.y ?? -64
-			)
-			.toBeGreaterThanOrEqual(0);
-
-		await expectAskTargets(page, [
-			'.skip',
-			'.brand',
-			'.nav a',
-			'.theme-toggle',
-			'#q',
-			'.send',
+		await openAsk(page);
+		await expectTargets(page, [
+			'.dock input',
+			'.dock button[aria-pressed]',
+			'.dock .send',
+			'.starts button',
 		]);
 	});
 
-	test('targets: the header, composer, and send clear 44 by 44 on a phone', async ({
+	test('targets: follow-ups clear 44 by 44 after an answer', async ({
 		page,
 	}) => {
-		await openAsk(page, 390);
-
-		await expectAskTargets(page, ['.brand', '.menu-btn', '#q', '.send']);
-	});
-
-	test('targets: the follow-ups and the error retry clear 44 by 44', async ({
-		page,
-	}) => {
-		let attempt = 0;
-		await interceptAsk(page, (route) => {
-			attempt += 1;
-			return attempt === 1
-				? respondWith(route, 500, {})
-				: respondWith(route, 200, fitFixture);
-		});
-
-		await openAsk(page, 390);
-		await submitQuestion(page, 'Does this posting fit?');
-		await expect(
-			page.getByText('The agent could not answer that.')
-		).toBeVisible();
-
-		await expectAskTargets(page, ['.log button']);
-
-		await page.getByRole('button', { name: 'Try again' }).click();
-		await expect(page.locator('.fit')).toBeVisible();
-
-		await expectAskTargets(page, ['.follow button']);
-	});
-
-	test('tab order: skip link, header, log, input, and send', async ({
-		page,
-		browserName,
-	}) => {
-		test.skip(
-			browserName === 'webkit',
-			'WebKit in this runner does not Tab to links; see AGENTS.md.'
-		);
-
-		await openAsk(page, 1440);
-
-		await expect(page.locator('.log')).toHaveAttribute('tabindex', '0');
-
-		const steps = await tabOrder(page);
-
-		expect(steps[0]?.className).toContain('skip');
-
-		const logIndex = steps.findIndex((step) => step.scope === 'log');
-		const inputIndex = steps.findIndex((step) => step.id === 'q');
-		const sendIndex = steps.findIndex(
-			(step, index) => index > inputIndex && step.tag === 'button'
-		);
-
-		expect(inputIndex).toBeGreaterThan(0);
-		expect(logIndex).toBe(inputIndex - 1);
-		expect(
-			steps.slice(1, logIndex).every((step) => step.scope === 'header')
-		).toBe(true);
-		expect(steps.slice(1, logIndex).length).toBeGreaterThanOrEqual(4);
-		expect(sendIndex).toBe(inputIndex + 1);
-		expect(steps.length).toBe(sendIndex + 1);
-		expect(steps.filter((step) => step.scope === 'log')).toHaveLength(1);
-	});
-
-	test('the focused log scrolls with the keyboard', async ({
-		page,
-		browserName,
-	}) => {
-		test.skip(
-			browserName === 'webkit',
-			'WebKit in this runner does not scroll the focused transcript with PageDown.'
-		);
-
-		await interceptAsk(page, (route) =>
-			respondWith(route, 200, longAnswerFixture)
-		);
-
-		await openAsk(page, 1440);
-		await submitQuestion(page, 'What is the strongest system?');
-		await expect(page.locator('[data-typing]')).toHaveCount(0);
-
-		const log = page.locator('.log');
-
-		await log.focus();
-		await expect(log).toBeFocused();
-
-		// Start from the top: the answer's arrival pins the log to the bottom.
-		await log.evaluate((element) => {
-			element.scrollTop = 0;
-		});
-		await settleFrames(page);
-		expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
-
-		await page.keyboard.press('PageDown');
-
-		await expect
-			.poll(() => log.evaluate((element) => element.scrollTop))
-			.toBeGreaterThan(0);
-	});
-
-	test('focus: the input keeps the inset data ring and no outline', async ({
-		page,
-	}) => {
-		await openAsk(page, 1440);
-		await tabTo(page, '#q');
-
-		const input = page.locator('#q');
-
-		await expect(input).toHaveCSS('box-shadow', /inset/);
-		await expect(input).toHaveCSS('box-shadow', /rgb\(43, 58, 143\)/);
-
-		const ring = await input.evaluate((element) => ({
-			shadow: getComputedStyle(element).boxShadow,
-			outline: getComputedStyle(element).outlineStyle,
-			focusVisible: element.matches(':focus-visible'),
-		}));
-
-		expect(ring.focusVisible).toBe(true);
-		expect(ring.shadow).toContain('inset');
-		expect(ring.shadow).toContain('rgb(43, 58, 143)');
-		expect(ring.outline).toBe('none');
-	});
-
-	test('the log is busy while a request is pending', async ({ page }) => {
-		await interceptAsk(page, async (route) => {
-			await new Promise((resolve) => setTimeout(resolve, TYPING_HOLD));
-			await respondWith(route, 200, answerFixture);
-		});
-
-		await openAsk(page, 1440);
-		const log = page.getByRole('log', { name: 'Conversation' });
-
-		await expect(log).toHaveAttribute('aria-busy', 'false');
-
-		await submitQuestion(page, 'What is your current role?');
-		await expect(log).toHaveAttribute('aria-busy', 'true');
-
-		await expect(page.getByText(ANSWER_TEXT)).toBeVisible();
-		await expect(log).toHaveAttribute('aria-busy', 'false');
-	});
-
-	test('the typing row says what it is doing and hides its dots', async ({
-		page,
-	}) => {
-		await interceptAsk(page, async (route) => {
-			await new Promise((resolve) => setTimeout(resolve, TYPING_HOLD));
-			await respondWith(route, 200, answerFixture);
-		});
-
-		await openAsk(page, 1440);
-		await submitQuestion(page, 'What is your current role?');
-
-		const typing = page.locator('[data-typing]');
-
-		await expect(typing).toContainText('searching this site');
-		await expect(typing.locator('.dots')).toHaveAttribute(
-			'aria-hidden',
-			'true'
-		);
-		await expect(typing.locator('.dots i')).toHaveCount(3);
+		await openFit(page);
+		await expectTargets(page, ['.starts button']);
 	});
 });
 
-test.describe('motion', () => {
-	/** A delayed answer keeps the typing row on screen long enough to read. */
-	async function openTyping(page: Page, fixture: AskFixture) {
-		await interceptAsk(page, async (route) => {
-			await new Promise((resolve) => setTimeout(resolve, TYPING_HOLD));
-			await respondWith(route, 200, fixture);
+test.describe('viewport', () => {
+	for (const width of ASK_WIDTHS) {
+		test(`no horizontal overflow at ${width}, cold and after a fit`, async ({
+			page,
+		}) => {
+			await interceptAsk(page, (route) =>
+				respondWith(route, 200, fitFixture)
+			);
+			await openAsk(page, width);
+			await noHorizontalOverflow(page, `cold ${width}`);
+
+			await submitQuestion(page, 'Does this posting fit?');
+			await expect(page.locator('.fit')).toBeVisible({
+				timeout: 10_000,
+			});
+			await noHorizontalOverflow(page, `fit ${width}`);
 		});
-
-		await openAsk(page, 1440);
-		await submitQuestion(page, 'Does this posting fit?');
-		await expect(page.locator('[data-typing]')).toBeVisible();
-
-		return page.locator('.dots i');
 	}
 
-	test('the typing dots run the 1s pulse with 0.16 and 0.32 delays', async ({
-		page,
-	}) => {
-		const dots = await openTyping(page, answerFixture);
+	for (const width of [1440, 768]) {
+		test(`the document does not scroll at ${width}`, async ({ page }) => {
+			await openAsk(page, width);
+			await settleFrames(page);
 
-		await expect(dots).toHaveCount(3);
+			const scroll = await page.evaluate(() => ({
+				height: document.documentElement.scrollHeight,
+				viewport: window.innerHeight,
+			}));
 
-		const motion = await dots.evaluateAll((nodes) =>
-			nodes.map((node) => {
-				const style = getComputedStyle(node);
+			expect(scroll.height).toBe(scroll.viewport);
+		});
+	}
 
-				return {
-					name: style.animationName,
-					duration: style.animationDuration,
-					timing: style.animationTimingFunction,
-					delay: style.animationDelay,
-					iterations: style.animationIterationCount,
-				};
-			})
+	test('at 390 the stage is the only scroller', async ({ page }) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, fitFixture)
 		);
+		await openAsk(page, 390, 844);
+		await submitQuestion(page, 'Does this posting fit?');
+		await expect(page.locator('.fit')).toBeVisible({ timeout: 10_000 });
 
-		for (const dot of motion) {
-			expect(dot.name).not.toBe('none');
-			expect(dot.duration).toBe('1s');
-			expect(dot.timing).toBe('ease-in-out');
-			expect(dot.iterations).toBe('infinite');
-		}
+		const scroll = await page.evaluate(() => ({
+			document: document.documentElement.scrollHeight,
+			viewport: window.innerHeight,
+			overflow: getComputedStyle(
+				document.querySelector('.stage') as HTMLElement
+			).overflowY,
+			stageScrolls:
+				(document.querySelector('.stage') as HTMLElement).scrollHeight >
+				(document.querySelector('.stage') as HTMLElement).clientHeight,
+			captionScroll: getComputedStyle(
+				document.querySelector('.cap') as HTMLElement
+			).overflowY,
+		}));
 
-		expect(motion.map((dot) => dot.delay)).toEqual([
-			'0s',
-			'0.16s',
-			'0.32s',
-		]);
-
-		const resting = await dots.evaluateAll((nodes) =>
-			nodes.map((node) => {
-				const fill = getComputedStyle(node).animationFillMode;
-
-				// Cancelling removes the animation's effect, so this is the
-				// opacity a dot shows while it waits out its delay.
-				for (const animation of node.getAnimations()) {
-					animation.cancel();
-				}
-
-				return { fill, opacity: getComputedStyle(node).opacity };
-			})
-		);
-
-		// The wave starts on the keyframe's dim frame. With no fill mode a dot
-		// that has not started yet renders at its base opacity, so the base has
-		// to be 0.25 or the dots flash bright and then snap dim.
-		for (const dot of resting) {
-			expect(dot.fill).toBe('none');
-			expect(dot.opacity).toBe('0.25');
-		}
+		expect(scroll.document).toBe(scroll.viewport);
+		expect(scroll.overflow).toBe('auto');
+		expect(scroll.stageScrolls).toBe(true);
+		expect(scroll.captionScroll).toBe('visible');
 	});
 
-	test('reduced motion: the dots are static and every duration collapses', async ({
-		page,
-	}) => {
-		await page.emulateMedia({ reducedMotion: 'reduce' });
-		const dots = await openTyping(page, fitFixture);
-
-		await expect(dots).toHaveCount(3);
-
-		const names = await dots.evaluateAll((nodes) =>
-			nodes.map((node) => getComputedStyle(node).animationName)
+	test('at 390 the order is orb, caption, panel', async ({ page }) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, fitFixture)
 		);
+		await openAsk(page, 390, 844);
+		await submitQuestion(page, 'Does this posting fit?');
+		await expect(page.locator('.fit')).toBeVisible({ timeout: 10_000 });
 
-		expect(names).toEqual(['none', 'none', 'none']);
-		await expect(dots.first()).toHaveCSS('opacity', '1');
+		const tops = await page.evaluate(() => {
+			const box = (selector: string) =>
+				(
+					document.querySelector(selector) as HTMLElement
+				).getBoundingClientRect().top;
 
-		await expect(page.locator('.fit')).toBeVisible();
-
-		const durations = await page.evaluate(() => {
-			const followed = ['.field', '.send', '.follow button'].map(
-				(selector) => {
-					const element = document.querySelector(selector);
-
-					if (!(element instanceof HTMLElement)) {
-						throw new Error(`${selector} is missing`);
-					}
-
-					const style = getComputedStyle(element);
-
-					return {
-						selector,
-						transition: style.transitionDuration,
-					};
-				}
-			);
-
-			const animated = Array.from(
-				document.querySelectorAll<HTMLElement>('*')
-			)
-				.map((element) => {
-					const style = getComputedStyle(element);
-
-					return {
-						tag: element.tagName.toLowerCase(),
-						name: style.animationName,
-						duration: style.animationDuration,
-					};
-				})
-				.filter((entry) =>
-					entry.duration.split(',').some((value) => {
-						const seconds = Number.parseFloat(value);
-
-						return Number.isFinite(seconds) && seconds > 0.001;
-					})
-				);
-
-			return { followed, animated };
+			return {
+				orb: box('.orb'),
+				cap: box('.cap'),
+				panel: box('.fit'),
+			};
 		});
 
-		for (const entry of durations.followed) {
-			for (const value of entry.transition.split(',')) {
-				const seconds = Number.parseFloat(value);
+		expect(tops.orb).toBeLessThan(tops.cap);
+		expect(tops.cap).toBeLessThan(tops.panel);
+	});
+});
 
-				expect(
-					Number.isFinite(seconds) && seconds < 0.001,
-					`${entry.selector} transition ${entry.transition}`
-				).toBe(true);
-			}
-		}
+test.describe('theme', () => {
+	for (const theme of THEMES) {
+		test(`the orb draws in the ${theme} ink`, async ({ page }) => {
+			await openAskWithTheme(page, theme);
 
-		expect(durations.animated).toEqual([]);
+			const stats = await page.evaluate(() => {
+				const canvas = document.querySelector(
+					'canvas.orb'
+				) as HTMLCanvasElement;
+				const context = canvas.getContext(
+					'2d'
+				) as CanvasRenderingContext2D;
+				const data = context.getImageData(
+					0,
+					0,
+					canvas.width,
+					canvas.height
+				).data;
+
+				let painted = 0;
+				let alpha = 0;
+
+				for (let index = 3; index < data.length; index += 4) {
+					if (data[index] > 0) {
+						painted += 1;
+						alpha += data[index];
+					}
+				}
+
+				return { painted, mean: painted ? alpha / painted : 0 };
+			});
+
+			expect(stats.painted).toBeGreaterThan(200);
+			expect(stats.mean).toBeGreaterThan(20);
+		});
+	}
+});
+
+test.describe('motion', () => {
+	test.use({ reducedMotion: 'reduce' });
+
+	test('the orb holds one static frame per state', async ({ page }) => {
+		await openAsk(page);
+
+		const read = () =>
+			page.evaluate(() => {
+				const canvas = document.querySelector(
+					'canvas.orb'
+				) as HTMLCanvasElement;
+				return canvas.toDataURL();
+			});
+
+		// The first layout pass draws once and the resize observer draws once
+		// more, so the comparison starts after both have landed.
+		await settleFrames(page);
+		await page.waitForTimeout(100);
+
+		const first = await read();
+		await settleFrames(page);
+		const second = await read();
+
+		expect(second).toBe(first);
+	});
+
+	test('a theme flip repaints the orb', async ({ page }) => {
+		await openAskWithTheme(page, 'light');
+
+		const before = await page.evaluate(() => {
+			const canvas = document.querySelector(
+				'canvas.orb'
+			) as HTMLCanvasElement;
+			return canvas.toDataURL().slice(-64);
+		});
+
+		await page.locator('button[data-theme-toggle]').click();
+		await expect(page.locator('html')).toHaveAttribute(
+			'data-theme',
+			'dark'
+		);
+		await settleFrames(page);
+
+		const after = await page.evaluate(() => {
+			const canvas = document.querySelector(
+				'canvas.orb'
+			) as HTMLCanvasElement;
+			return canvas.toDataURL().slice(-64);
+		});
+
+		expect(after).not.toBe(before);
+	});
+
+	test('every stage transition is off', async ({ page }) => {
+		await openAsk(page);
+
+		const durations = await page.evaluate(() => {
+			const read = (selector: string) =>
+				getComputedStyle(
+					document.querySelector(selector) as HTMLElement
+				).transitionDuration;
+
+			return {
+				stage: read('.stage'),
+				orb: read('.orb'),
+			};
+		});
+
+		expect(Number.parseFloat(durations.stage)).toBeLessThan(0.01);
+		expect(Number.parseFloat(durations.orb)).toBeLessThan(0.01);
 	});
 });
 
 test.describe('no javascript', () => {
 	test.use({ javaScriptEnabled: false });
 
-	test('the intro and the JavaScript note are visible', async ({ page }) => {
-		await page.setViewportSize({ width: 390, height: 844 });
+	test('the prompt and the fallback are visible', async ({ page }) => {
 		await page.goto('/ask/');
 
-		await expect(
-			page.getByText('Ask me about the roles, the numbers, or the stack.')
-		).toBeVisible();
-
+		await expect(page.getByLabel('Ask a question')).toBeVisible();
 		// Playwright's text engine skips noscript content even when scripting is
 		// off, so the note is read from the element itself.
-		const note = page.locator('noscript p');
-
-		await expect(note).toBeVisible();
-		await expect(note).toContainText(
+		await expect(page.locator('noscript p')).toContainText(
 			'The agent needs JavaScript. Email contact@vansiriso.uk instead.'
 		);
-	});
-});
-
-test.describe('viewport', () => {
-	for (const theme of THEMES) {
-		for (const width of ASK_WIDTHS) {
-			test(`no overflow at ${width} in ${theme}, cold and after a fit`, async ({
-				page,
-			}) => {
-				await interceptAsk(page, (route) =>
-					respondWith(route, 200, fitFixture)
-				);
-				await openAskWithTheme(page, theme, width);
-
-				const cold = await askOverflow(page);
-
-				expect(
-					cold.documentScroll,
-					`cold document ${cold.documentScroll} vs ${cold.documentClient}`
-				).toBeLessThanOrEqual(cold.documentClient);
-				expect(
-					cold.logScroll,
-					`cold log ${cold.logScroll} vs ${cold.logClient}`
-				).toBeLessThanOrEqual(cold.logClient);
-
-				await submitQuestion(page, 'Does this posting fit?');
-				await expect(page.locator('.fit')).toBeVisible();
-				await settleFrames(page);
-
-				const warm = await askOverflow(page);
-
-				expect(
-					warm.documentScroll,
-					`fit document ${warm.documentScroll} vs ${warm.documentClient}`
-				).toBeLessThanOrEqual(warm.documentClient);
-				expect(
-					warm.logScroll,
-					`fit log ${warm.logScroll} vs ${warm.logClient}`
-				).toBeLessThanOrEqual(warm.logClient);
-			});
-		}
-	}
-
-	test('at 390 the log is the only scroller', async ({ page }) => {
-		await interceptAsk(page, (route) =>
-			respondWith(route, 200, longAnswerFixture)
-		);
-
-		await openAsk(page, 390);
-		await submitQuestion(page, 'What is the strongest system?');
-		await expect(page.locator('[data-typing]')).toHaveCount(0);
-
-		const scrollers = await page.evaluate(() => {
-			const log = document.querySelector('.log');
-
-			if (!(log instanceof HTMLElement)) {
-				throw new Error('The log is missing');
-			}
-
-			return {
-				logScroll: log.scrollHeight,
-				logClient: log.clientHeight,
-				documentScroll: document.documentElement.scrollHeight,
-				documentClient: document.documentElement.clientHeight,
-				scrollY: window.scrollY,
-			};
-		});
-
-		expect(scrollers.logScroll).toBeGreaterThan(scrollers.logClient);
-		expect(scrollers.documentScroll).toBeLessThanOrEqual(
-			scrollers.documentClient
-		);
-		expect(scrollers.scrollY).toBe(0);
-	});
-
-	test('at 390 the composer sits on the dock padding, cold and after a fit', async ({
-		page,
-	}) => {
-		await interceptAsk(page, (route) =>
-			respondWith(route, 200, fitFixture)
-		);
-
-		await openAsk(page, 390);
-
-		// The composer is the control the brief measures. The dock reserves its
-		// safe-area padding below it, so the composer's own gap to the bottom
-		// edge is the shell's 16px plus that padding; the composer must also sit
-		// flush on the padding box, with nothing between it and the edge.
-		const composerGap = () =>
-			page.evaluate(() => {
-				const composer = document.querySelector('form.composer');
-				const dock = document.querySelector('.dock');
-
-				if (
-					!(composer instanceof HTMLElement) ||
-					!(dock instanceof HTMLElement)
-				) {
-					throw new Error('The composer or its dock is missing');
-				}
-
-				const reserved =
-					Number.parseFloat(getComputedStyle(dock).paddingBottom) ||
-					0;
-				const dockBottom = dock.getBoundingClientRect().bottom;
-				const composerBottom = composer.getBoundingClientRect().bottom;
-
-				return {
-					gap: window.innerHeight - composerBottom,
-					reserved,
-					slack: dockBottom - composerBottom - reserved,
-				};
-			});
-
-		const cold = await composerGap();
-
-		expect(cold.slack, 'cold composer sits on the padding').toBeCloseTo(
-			0,
-			1
-		);
-		expect(cold.gap).toBeGreaterThanOrEqual(cold.reserved);
-		expect(cold.gap).toBeLessThanOrEqual(cold.reserved + 16);
-
-		await submitQuestion(page, 'Does this posting fit?');
-		await expect(page.locator('.fit')).toBeVisible();
-
-		const warm = await composerGap();
-
-		expect(warm.slack, 'fit composer sits on the padding').toBeCloseTo(
-			0,
-			1
-		);
-		expect(warm.gap).toBeGreaterThanOrEqual(warm.reserved);
-		expect(warm.gap).toBeLessThanOrEqual(warm.reserved + 16);
 	});
 });

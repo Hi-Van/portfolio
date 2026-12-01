@@ -177,8 +177,8 @@ the badge it makes the stamp read as an object rather than another line of text.
 - **Primary (`#131a2b`):** body text at the top of the hierarchy, and the fill of the social cells and the
   skip link.
 - **Secondary (`#2b3a8f`):** indigo. It marks measured values (`832,000`, `28.1%`), the initials in the
-  name, and the focus ring. On `/ask/` it carries four more marks, listed under Agent page. Nothing else
-  may use it.
+  name, and the focus ring. On `/ask/` it carries the marks listed under Agent page. Nothing else may use
+  it.
 - **Neutral (`#ffffff`):** the page and the ground under every control.
 - **Text (`#303645`):** running copy and nav links, one step off the ink so a heading always outranks it.
 - **Muted (`#5b6272`):** footer meta and secondary labels only.
@@ -249,14 +249,14 @@ Rounded rectangles, never pills. Radius is a five-step scale:
 8px on a 44px control keeps two parallel sides, which is what separates a rounded rectangle from a capsule.
 12px was tried and still read as a soft pill at that height; 6px went square.
 
-`surface` is the one card radius: 14px, on the fit card alone. A bordered card with 18 to 20px of inner
+`surface` is the one card radius: 14px, on the fit and figures cards alone. A bordered card with 18 to 20px of inner
 padding reads tight at 8px, because the corner stops matching the air inside it, while 14px still leaves
 two straight sides at that size. Controls and chips keep the smaller steps, so a reader can never mistake
 a card for a button.
 
-The five steps cover controls, chips, the island, and the fit card. One more radius sits outside the
-scale: the ask page's 26px avatar and its inline code chip use 4px. Both are marks inside a turn rather
-than controls, so the 4px radius has no token and no use outside `/ask/`.
+The five steps cover controls, chips, the island, and the panel card. One more radius sits outside the
+scale: the 5px status square and the 4px mark on a source link keep their own values. Both are marks
+inside a block rather than controls, so they have no token.
 
 ## Components
 
@@ -288,62 +288,71 @@ with the colour removed.
 
 ## Agent page
 
-`/ask/` is the second document. It is a chat shell with no footer: the site header, a channel header,
-the transcript, and the composer. The document itself never scrolls at any width. The transcript is the
-only scroller, the header pins to the top, and the composer pins to the bottom, so a long answer never
-moves the input off screen.
+`/ask/` is the second document. It is a voice stage with no footer: the site header, the stage, and the
+prompt dock. One question, one answer, one artifact. There is no transcript and no scrollback; every
+prompt replaces the last entirely.
 
-The chat column is 860px with 24px gutters, 18px on phones. The composer narrows to 680px inside it, and
-a bot turn's paragraphs cap at 620px. The cap is a reading measure: at 16.5px a line much past 620px
-loses the return sweep. The chat size steps to 16px at 520 and below, when the gutters narrow to 18px, so
-the column keeps the same measure.
+The document never scrolls on desktop. The stage is a grid capped at 1000px on a 32px gutter (16px on a
+phone) and centred on the page: `align-content: center` centres the pair of columns while
+`align-items: start` puts both on one top line, so the panel's top edge equals the orb's top edge. The
+idle track is `minmax(0, 560px)` with a zero-width panel beside it; the media track is `336px` and
+`minmax(0, 556px)` across a 44px gap. Both tracks transition over 460ms, and that transition is the only
+motion in the layout.
 
-A turn is headed by a 26px avatar, the speaker's name, a `bot` tag, and the time in one row. The channel
-header is 56px tall, matching the island's phone height, and the shell clears the fixed top bar by 16px.
-The fit score is 40px, the figure step, because it is a measured value rather than a heading.
+At 860 and below the stage becomes one column and is the only scroller. The order is orb, status,
+captions, then the panel as the next grid row; the panel's top edge is scrolled into the foot of the
+screen, never to the top, which would take the orb and the words away at the moment they finish.
 
-The fit card's status column is 96px at desktop and 84px at phone widths. 96px holds `not stated` on one
-line beside a requirement; 84px is the narrowest that still does at 320, where the evidence link moves to
-the second track under the requirement instead of taking a third column.
+The orb is a canvas, 198px idle, 132px once the panel is open, 88px on a phone with the panel. It is a
+dot matrix of 22 cells across on an integer pitch, lit by a light fixed in screen space, drawn in `--ink`
+at varying alpha and never in a colour. Indigo and clay keep their jobs, and a glowing decoration would
+compete with both. The ink is re-read on every theme change because a canvas cannot inherit a custom
+property.
 
-The card itself is a `--card` surface behind a `--line-strong` edge, the same fill as the composer field.
-A cited block that sits inside the transcript needs its own ground, or it reads as one more turn rather
-than an object the reader can check row by row.
+The status line under it is 11px uppercase at 0.1em tracking: a 5px square, the word, a four-bar level
+meter, and a clause. The word is one of `idle`, `thinking`, `speaking`, and `responding`, and `speaking`
+means audio is really playing. Muted, or a browser with no installed voice, is `responding` with `sound
+off` or `no voice in this browser`, and the meter is hidden.
+
+Captions are the answer, and the accessible equivalent of the voice: one `output` with `aria-live`, all
+words in the DOM from the first frame at zero opacity, revealed by flipping that opacity. 38ch, `34vh`
+with its own scroll on desktop, 20px idle and 17px once the panel is open, 18px and 17px on a phone. On
+the phone the caption's own scroll is removed, so the stage stays the only scroller.
+
+The panel is data, never markdown. It renders one of two artifacts at most 556px wide: a fit card with the
+met count as a 30px pixel figure, the role and org, one row per requirement on an 84px status column with
+the evidence link under the requirement, and the assumption note in clay; or a figures card with each
+number in 26px pixel type in a 150px column beside its label. Below either sits `generated by the agent ·
+sources` and the allowlisted links.
+
+The prompt dock is centred at 560px: field, mute, and send, all 44px across a 10px gap. The field draws
+its 1px edge as an inset shadow, because a border would make it 46.
 
 `--data` carries four marks here, where the portfolio gives it only measured values, the initials, and the
-focus ring. On `/ask/` it also colours the fit score, the sources and evidence links, and the follow-up
-arrows. The first three are values read from the site; the arrow is the affordance on the row that cites
-them. Nothing else on the page may use it, and the status tags keep their own meanings: `met` is `--data`,
-`partial` is `--ink`, and `not stated` is `--assume`.
+focus ring. On `/ask/` it also colours the fit score, the sources and evidence links, the follow-up
+arrows, and the thinking dot. The first three are values read from the site; the arrow is the affordance
+on the row that cites them. Nothing else on the page may use it, and the status tags keep their own
+meanings: `met` is `--data`, `partial` is `--ink`, and `not stated` is `--assume`.
 
-Small labels step down through 9.5, 10, 11.5, 12.5, 13.5, and 14px: the `bot` tag, the status tags, the
-time and the evidence, the foot, the follow-ups, and the requirement. They are interface sizes, not pixel
-sizes, so the 18px floor does not apply; every one of them is set in Instrument Sans.
+Small labels step down through 9.5, 11, 11.5, 12, 12.5, 13, 13.5, and 14px: the status tags, the evidence,
+the foot, the sources label, the role, the follow-ups, and the requirement. They are interface sizes, not
+pixel sizes, so the 18px floor does not apply; every one of them is set in Instrument Sans.
 
-Pixel type stays at its 18px floor. The bot avatar's `V` is 18px and inline `code` inside a turn is 18px,
-against the concept's 15px and 14px. The floor is a rule of the face, not a preference: below 18px Geist
-Pixel stops drawing its grid, so a smaller `V` or code chip would be a geometric impostor rather than
-pixel type.
-
-Inline `code` on this page uses `--tint-strong` for its fill and the 4px mark radius, not the hero code
-chip's `--panel` fill and `secondary` radius. A turn already sits on paper, so the ink tint keeps the
-chip one step from the body without introducing a second surface.
-
-The typing row is `ask-pulse`: three 4px squares at the data colour, one 1s ease-in-out cycle between
-0.25 and 1 opacity, offset by 0.16s and 0.32s. A dot's base opacity is 0.25, so one waiting out its delay
-rests dim instead of flashing from 1. Under reduced motion the animation is removed and the dots hold
-full opacity; a collapsed first frame would read as a stuck row.
+Pixel type stays at its 18px floor. The fit score at 30px and the figure at 26px are the only pixel type
+on the page, because each is the one number being compared. The floor is a rule of the face, not a
+preference: below 18px Geist Pixel stops drawing its grid, so a smaller figure would be a geometric
+impostor rather than pixel type.
 
 ## Do's and Don'ts
 
 - Don't round a control to a pill. If a corner looks too soft at 44px, the answer is a smaller radius, not half
   the height.
 - Don't use indigo for decoration. If it is not a measured value, the initials, the focus ring, or one of
-  the four `/ask/` marks under Agent page, it is the wrong colour.
+  the `/ask/` marks under Agent page, it is the wrong colour.
 - Don't set pixel type below 18px, and never with negative tracking. The face has one optical size; below the
   floor it stops being pixel type.
 - Don't add a third typeface. Two are in use.
 - Don't put a shadow on content. The island is the only elevated thing on the page.
 - Don't use a rule to separate two sections. Rules close blocks; air separates them.
 - Don't shrink a control below a 44px target to fit a narrow screen. Stack or wrap instead.
-- Don't put the surface radius on a control or a chip. 14px belongs to the fit card alone.
+- Don't put the surface radius on a control or a chip. 14px belongs to the panel card alone.

@@ -249,8 +249,12 @@ check(builtAskHtml !== null, `${BUILT_ASK_HTML} exists (run npm run build)`);
 
 if (builtAskHtml !== null) {
 	check(
-		builtAskHtml.includes('ask-van'),
-		`${BUILT_ASK_HTML} names the channel`
+		builtAskHtml.includes('ask, or paste a job link'),
+		`${BUILT_ASK_HTML} carries the prompt`
+	);
+	check(
+		builtAskHtml.includes('voice-page') && builtAskHtml.includes('orb'),
+		`${BUILT_ASK_HTML} carries the stage`
 	);
 	check(
 		!/fonts\.(googleapis|gstatic)\.com/.test(builtAskHtml),
