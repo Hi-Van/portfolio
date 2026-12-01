@@ -239,6 +239,25 @@ if (builtHtml !== null) {
 	);
 }
 
+// The ask document. It is a second static route and must stay a local
+// document: no font host, and the channel name is the trace that the chat
+// shell, not a blank page, was exported.
+const BUILT_ASK_HTML = 'out/ask/index.html';
+const builtAskHtml = read(BUILT_ASK_HTML);
+
+check(builtAskHtml !== null, `${BUILT_ASK_HTML} exists (run npm run build)`);
+
+if (builtAskHtml !== null) {
+	check(
+		builtAskHtml.includes('ask-van'),
+		`${BUILT_ASK_HTML} names the channel`
+	);
+	check(
+		!/fonts\.(googleapis|gstatic)\.com/.test(builtAskHtml),
+		`${BUILT_ASK_HTML} names no Google Fonts host`
+	);
+}
+
 if (failures.length > 0) {
 	console.error(`\nartifacts: ${failures.length} failed`);
 	process.exit(1);

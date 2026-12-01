@@ -64,9 +64,10 @@ export function AskPage() {
 				aria-live="polite"
 				aria-label="Conversation"
 				aria-busy={busy}
-				tabIndex={-1}
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: the document is clipped on this page, so the transcript is the only scroller; without a tab stop a keyboard reader cannot scroll it
+				tabIndex={0}
 				onScroll={onScroll}
-				className="log min-h-0 flex-1 overflow-y-auto overscroll-contain"
+				className="log min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:shadow-[inset_0_0_0_2px_var(--data)] focus-visible:outline-none"
 			>
 				<div className="log__in mx-auto flex w-full max-w-[var(--chat)] flex-col px-[var(--chat-pad)] pt-[22px] pb-2">
 					<Intro />

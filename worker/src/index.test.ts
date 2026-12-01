@@ -2,7 +2,7 @@ import { SELF } from 'cloudflare:test';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { network } from '../test/network';
-import { findLink } from './index';
+import { findLink, readRequestBody } from './index';
 
 const ORIGIN = 'http://localhost:3100';
 const MODEL_URL = 'https://model.test/v1/chat/completions';
@@ -232,6 +232,60 @@ describe('POST /ask request checks', () => {
 
 		expect(over.status).toBe(413);
 		expect(at.status).toBe(400);
+	});
+
+	it('rejects a chunked body over 8,192 bytes with no content-length', async () => {
+		let sent = 0;
+		const body = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				if (sent === 32) {
+					controller.close();
+					return;
+				}
+
+				sent += 1;
+				controller.enqueue(new Uint8Array(1_024).fill(0x78));
+			},
+		});
+
+		const response = await SELF.fetch('https://example.com/ask', {
+			method: 'POST',
+			headers: {
+				origin: ORIGIN,
+				'content-type': 'application/json',
+				'cf-connecting-ip': nextIp(),
+			},
+			body,
+		});
+
+		// The source had 32 KB to give. The reader cancelled at the cap, so the
+		// request was never buffered in full.
+		expect(sent).toBeLessThan(32);
+		expect(response.status).toBe(413);
+		expect(await response.json()).toEqual({ error: 'too-large' });
+	});
+
+	it('stops reading a chunked body once it passes the cap', async () => {
+		let pulls = 0;
+		const body = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				pulls += 1;
+				controller.enqueue(new Uint8Array(1_024).fill(0x78));
+			},
+		});
+
+		const request = new Request('https://example.com/ask', {
+			method: 'POST',
+			body,
+			headers: { 'content-type': 'application/json' },
+		});
+
+		const result = await readRequestBody(request);
+
+		expect(result).toEqual({ ok: false, reason: 'too-large' });
+		// 1 KB per pull: the ninth chunk crosses 8 KB. The stream is cancelled
+		// there, so a body of any length costs no more than that.
+		expect(pulls).toBeLessThan(16);
 	});
 
 	it('rejects an unknown origin before it reads the body', async () => {

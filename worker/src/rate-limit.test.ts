@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 import { allowRequest } from './rate-limit';
 
@@ -20,6 +20,24 @@ function binding(success: boolean): { binding: Binding; keys: string[] } {
 }
 
 describe('allowRequest', () => {
+	// Runs first: the warning is once per isolate, so whoever calls a missing
+	// binding first is the one that sees it.
+	it('warns once when the binding is missing, without naming the caller', async () => {
+		const warn = vi
+			.spyOn(console, 'warn')
+			.mockImplementation(() => undefined);
+
+		await allowRequest(undefined, '203.0.113.9');
+		await allowRequest(undefined, '203.0.113.9');
+
+		expect(warn).toHaveBeenCalledTimes(1);
+		expect(warn.mock.calls[0]?.join(' ') ?? '').not.toContain(
+			'203.0.113.9'
+		);
+
+		warn.mockRestore();
+	});
+
 	it('allows the request when the binding is missing', async () => {
 		await expect(allowRequest(undefined, '203.0.113.1')).resolves.toBe(
 			true

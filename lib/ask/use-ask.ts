@@ -133,36 +133,62 @@ export function useAsk(): {
 			setHistory((previous) => [...previous, question]);
 		}
 
-		askAgent({ question, history: chatHistory }).then((result) => {
-			// A late response from an older request never replaces a newer row.
-			if (requestRef.current !== requestId) return;
+		askAgent({ question, history: chatHistory })
+			.then((result) => {
+				// A late response from an older request never replaces a newer row.
+				if (requestRef.current !== requestId) return;
 
-			const replacement: Turn = result.ok
-				? {
-						id: `bot-${requestId}`,
-						role: 'bot',
-						payload: result.payload,
-						time: stamp,
-					}
-				: {
-						id: `error-${requestId}`,
-						role: 'error',
-						text: FAILURE_TEXT[result.failure],
-						retry: question,
-						time: stamp,
-					};
+				const replacement: Turn = result.ok
+					? {
+							id: `bot-${requestId}`,
+							role: 'bot',
+							payload: result.payload,
+							time: stamp,
+						}
+					: {
+							id: `error-${requestId}`,
+							role: 'error',
+							text: FAILURE_TEXT[result.failure],
+							retry: question,
+							time: stamp,
+						};
 
-			setTurns((previous) => {
-				const next = previous.map((turn) =>
-					turn.id === typingId ? replacement : turn
-				);
-				turnsRef.current = next;
-				return next;
+				setTurns((previous) => {
+					const next = previous.map((turn) =>
+						turn.id === typingId ? replacement : turn
+					);
+					turnsRef.current = next;
+					return next;
+				});
+
+				busyRef.current = false;
+				setBusy(false);
+			})
+			.catch(() => {
+				// `askAgent` reports failures as a result, but a throw still has to
+				// land in the transcript and free the composer rather than leave the
+				// page busy forever.
+				if (requestRef.current !== requestId) return;
+
+				const replacement: Turn = {
+					id: `error-${requestId}`,
+					role: 'error',
+					text: FAILURE_TEXT.server,
+					retry: question,
+					time: stamp,
+				};
+
+				setTurns((previous) => {
+					const next = previous.map((turn) =>
+						turn.id === typingId ? replacement : turn
+					);
+					turnsRef.current = next;
+					return next;
+				});
+
+				busyRef.current = false;
+				setBusy(false);
 			});
-
-			busyRef.current = false;
-			setBusy(false);
-		});
 	}, []);
 
 	const ask = useCallback(
