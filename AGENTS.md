@@ -71,7 +71,7 @@ disagree about how much process a change gets, that file wins.
 | `lib/ask/` | `config.ts` (the endpoint from `NEXT_PUBLIC_ASK_URL`), `client.ts` (the one POST), `use-ask.ts` (turns, history, retry) |
 | `worker/` | the Cloudflare Worker: `src/index.ts` handler, URL guard, corpus, model adapter, prompt, CORS, rate limit, `wrangler.toml`, vitest tests |
 | `plans/` | the animation plan store: four self-contained motion plans, kept as a record rather than as live specs |
-| `scripts/check.mjs` | the gate: lint, build, site typecheck, worker typecheck, worker tests, tokens, artifacts, chromium; stops at the first failure |
+| `scripts/check.mjs` | the gate: lint, build, site typecheck, worker typecheck, worker tests, tokens, artifacts, chromium; `--no-e2e` skips the browser suite; stops at the first failure |
 | `scripts/check-tokens.mjs` | six role colours: `DESIGN.md` against `app/globals.css`, plus both dark ramps |
 | `scripts/check-artifacts.mjs` | generated art structure, allowed icon imports, favicon, both built documents |
 | `scripts/sync-art.mjs` | regenerates the two inline art modules from the prototype `index.html` |
@@ -83,7 +83,7 @@ disagree about how much process a change gets, that file wins.
 | `PORTING.md` | the port contract plus this port's decisions |
 | `next.config.ts` | `output: "export"`, `trailingSlash: true`, strict mode |
 | `package.json`, `package-lock.json` | scripts and pinned dependencies; `engines.node` is `>=22` |
-| `.github/workflows/check.yml` | CI: Node 22, `npm ci`, Chromium, Firefox, WebKit, design lint, the gate |
+| `.github/workflows/check.yml` | CI: a static gate job, a parallel per-engine e2e matrix in the pinned Playwright image, then the gh-pages deploy |
 | `components.json`, `biome.json`, `tsconfig.json`, `postcss.config.mjs`, `playwright.config.ts` | tooling |
 
 ## Commands
@@ -266,6 +266,14 @@ there breaks the site build, not only the Worker.
 is the only thing that catches a colour changed in one place and not the other, and `lint:design` catches
 spec-shape errors. Run both through `npm run check`.
 
+**The CI browser image is pinned twice.** `check.yml` runs the e2e matrix in
+`mcr.microsoft.com/playwright:v<version>-<ubuntu>`, and Playwright looks inside that image for the
+browser build matching the installed `@playwright/test`. The tag must move with the dependency;
+`node scripts/check.mjs` fails with the fix when it does not. The container runs as root while GitHub
+sets `HOME=/github/home`, which the image owns as `pwuser`, and Firefox refuses to launch in that
+combination. The job sets `HOME: /root` for that reason; remove it and only Firefox breaks, with an
+error about a home directory.
+
 **`preview/` is deliberately absent.** The prototype's screenshot folder was not copied. It contains
 rejected directions and is never the reference; the reference is the current code rendered in a browser.
 `assets/` is provenance, not a second source of truth either: regenerate inline art rather than editing
@@ -318,3 +326,12 @@ On 2026-12-01, `npm run lint:design` reported 0 errors and 0 warnings;
 tokens, artifacts, and all 164 Chromium tests; `npm run test:browsers` passed 326 with the two WebKit keyboard tests skipped; and the Wrangler dry
 run bundled 38.39 KiB with
 the rate-limit, base-URL, model, and origin bindings.
+
+On 2026-12-01, the check workflow was rebuilt around two costs. `playwright install --with-deps` was
+826s of a 19m32s run: the browsers were already cached, so the time was an uncached apt install of the
+system libraries. The gate and the three engines were serial in one job. Now a `static checks` job runs
+`node scripts/check.mjs --no-e2e` and uploads `out/`, and an `e2e (<project>)` matrix runs chromium,
+firefox, and webkit in parallel inside `mcr.microsoft.com/playwright:v1.64.1-resolute`, with no install
+step; the image tag must move with `@playwright/test`. Failed browser jobs upload the HTML report and
+`test-results/`. The workflow concurrency moved to workflow level and does not cancel `master`, and the
+canonical-repo deploy guard is back after the `develop` copy had dropped it.
