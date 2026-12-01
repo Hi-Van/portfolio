@@ -315,6 +315,6 @@ Worker adds the URL guard, corpus, model adapter, prompt, CORS, and rate limit, 
 `NEXT_PUBLIC_ASK_URL` for the build, and `npm run check` gained the worker typecheck and worker tests.
 On 2026-12-01, `npm run lint:design` reported 0 errors and 0 warnings;
 `npm run check` passed lint, build, site typecheck, worker typecheck, 225 worker tests in 8 files,
-tokens, artifacts, and all 164 Chromium tests; `npm run test:browsers` passed 328 on Firefox and WebKit
-with no WebKit Tab-navigation failures in that run; and the Wrangler dry run bundled 38.39 KiB with
+tokens, artifacts, and all 164 Chromium tests; `npm run test:browsers` passed 326 with the two WebKit keyboard tests skipped; and the Wrangler dry
+run bundled 38.39 KiB with
 the rate-limit, base-URL, model, and origin bindings.
