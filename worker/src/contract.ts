@@ -9,6 +9,7 @@ export const ALLOWED_SOURCE_HREFS = [
 export type AllowedHref = (typeof ALLOWED_SOURCE_HREFS)[number];
 export type FitStatus = 'met' | 'partial' | 'gap';
 export type Source = { label: string; href: AllowedHref };
+export type Figure = { value: string; label: string };
 export type FitRow = {
 	status: FitStatus;
 	requirement: string;
@@ -40,6 +41,15 @@ export type AnswerPayload =
 			followUps: string[];
 	  }
 	| {
+			kind: 'figures';
+			intro: string[];
+			figures: Figure[];
+			note: string;
+			closing: string[];
+			sources: Source[];
+			followUps: string[];
+	  }
+	| {
 			kind: 'refusal';
 			paragraphs: string[];
 			sources: Source[];
@@ -59,6 +69,10 @@ export const LIMITS = {
 	followUpChars: 120,
 	fitRows: 12,
 	rowChars: 160,
+	figures: 6,
+	figureValueChars: 24,
+	figureLabelChars: 120,
+	noteChars: 400,
 	toolChars: 160,
 	footChars: 400,
 	roleChars: 120,
@@ -128,6 +142,18 @@ const FIT_KEYS = [
 	'rows',
 	'foot',
 	'assumed',
+	'closing',
+	'sources',
+	'followUps',
+] as const;
+
+const FIGURE_KEYS = ['value', 'label'] as const;
+
+const FIGURES_KEYS = [
+	'kind',
+	'intro',
+	'figures',
+	'note',
 	'closing',
 	'sources',
 	'followUps',
@@ -299,8 +325,42 @@ function parseRows(value: unknown): FitRow[] | null {
 	return rows;
 }
 
-function integer(value: unknown, min: number, max: number): number | null {
-	if (
+function parseFigure(value: unknown): Figure | null {
+	if (!isRecord(value) || !hasOnlyKeys(value, FIGURE_KEYS)) {
+		return null;
+	}
+
+	const figureValue = text(value.value, LIMITS.figureValueChars);
+	const label = text(value.label, LIMITS.figureLabelChars);
+
+	if (figureValue === null || label === null) {
+		return null;
+	}
+
+	return { value: figureValue, label };
+}
+
+function parseFigures(value: unknown): Figure[] | null {
+	if (!Array.isArray(value) || value.length > LIMITS.figures) {
+		return null;
+	}
+
+	const figures: Figure[] = [];
+
+	for (const item of value) {
+		const figure = parseFigure(item);
+
+		if (figure === null) {
+			return null;
+		}
+
+		figures.push(figure);
+	}
+
+	return figures;
+}
+
+function integer(value: unknown, min: number, max: number): number | null {	if (
 		typeof value !== 'number' ||
 		!Number.isInteger(value) ||
 		value < min ||
@@ -505,6 +565,69 @@ function parseFit(input: Record<string, unknown>): ParseResult<AnswerPayload> {
 	};
 }
 
+function parseFiguresPayload(
+	input: Record<string, unknown>
+): ParseResult<AnswerPayload> {
+	const intro = textList(
+		input.intro,
+		LIMITS.paragraphs,
+		LIMITS.paragraphChars,
+		0
+	);
+	const figures = parseFigures(input.figures);
+	const note = text(input.note, LIMITS.noteChars);
+	const closing = textList(
+		input.closing,
+		LIMITS.paragraphs,
+		LIMITS.paragraphChars,
+		0
+	);
+	const sources = parseSources(input.sources);
+	const followUps = textList(
+		input.followUps,
+		LIMITS.followUps,
+		LIMITS.followUpChars,
+		0
+	);
+
+	if (intro === null) {
+		return fail('payload: invalid intro');
+	}
+
+	if (figures === null) {
+		return fail('payload: invalid figures');
+	}
+
+	if (note === null) {
+		return fail('payload: invalid note');
+	}
+
+	if (closing === null) {
+		return fail('payload: invalid closing');
+	}
+
+	if (sources === null) {
+		return fail('payload: invalid sources');
+	}
+
+	if (followUps === null) {
+		return fail('payload: invalid follow-ups');
+	}
+
+	return {
+		ok: true,
+		value: {
+			kind: 'figures',
+			intro,
+			figures,
+			note,
+			closing,
+			sources,
+			followUps,
+		},
+	};
+}
+
 export function parseAnswerPayload(input: unknown): ParseResult<AnswerPayload> {
 	if (!isRecord(input)) {
 		return fail('payload: expected an object');
@@ -524,6 +647,14 @@ export function parseAnswerPayload(input: unknown): ParseResult<AnswerPayload> {
 		}
 
 		return parseRefusal(input);
+	}
+
+	if (input.kind === 'figures') {
+		if (!hasOnlyKeys(input, FIGURES_KEYS)) {
+			return fail('payload: unknown key');
+		}
+
+		return parseFiguresPayload(input);
 	}
 
 	if (input.kind === 'fit') {

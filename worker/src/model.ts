@@ -129,6 +129,18 @@ export function toAnswerPayload(raw: unknown): ParseResult<AnswerPayload> {
 		});
 	}
 
+	if (raw.kind === 'figures') {
+		return parseAnswerPayload({
+			kind: 'figures',
+			intro: raw.intro,
+			figures: raw.figures,
+			note: raw.note,
+			closing: raw.closing,
+			sources,
+			followUps: raw.followUps,
+		});
+	}
+
 	return parseAnswerPayload({
 		kind: raw.kind,
 		paragraphs: raw.paragraphs,
