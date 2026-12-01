@@ -3,6 +3,7 @@
 # dependencies
 /node_modules
 /worker/node_modules
+/worker/.wrangler
 /.wrangler
 /.pnp
 .pnp.*
