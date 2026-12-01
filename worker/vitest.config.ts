@@ -2,13 +2,14 @@ import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-	root: new URL('.', import.meta.url).pathname,
+	root: decodeURIComponent(new URL('.', import.meta.url).pathname),
 	plugins: [
 		cloudflareTest({
 			remoteBindings: false,
 			wrangler: {
-				configPath: new URL('./wrangler.toml', import.meta.url)
-					.pathname,
+				configPath: decodeURIComponent(
+					new URL('./wrangler.toml', import.meta.url).pathname
+				),
 			},
 			miniflare: {
 				bindings: {
