@@ -48,7 +48,7 @@ jobs:
           name: site
           path: out
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
 
   e2e:
     name: e2e (${{ matrix.project }})

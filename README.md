@@ -122,11 +122,11 @@ export is stale: rebuild and redeploy.
 `out/index.html` for `/` and `out/ask/index.html` for `/ask/`. `out/`, `.next/`, `node_modules/`, and
 the test reports are gitignored; commit source, not the export.
 
-`master` is production. A push to `master` runs the check job and then the deploy job in
-`.github/workflows/check.yml`. The deploy job downloads the `out/` artifact from the check job, adds
-`.nojekyll`, and force-pushes it to the root of the `gh-pages` branch. `public/CNAME` carries
-`vansiriso.uk`, so the custom domain survives each deploy. Pages serves the branch at
-`https://vansiriso.uk/`.
+`master` is production. A push to `master` runs the `static checks` job and the e2e matrix, then the
+deploy job in `.github/workflows/check.yml`. The deploy job downloads the `site` artifact — the `out/`
+folder from `static checks` — adds `.nojekyll`, and force-pushes it to the root of the `gh-pages`
+branch. `public/CNAME` carries `vansiriso.uk`, so the custom domain survives each deploy. Pages
+serves the branch at `https://vansiriso.uk/`.
 
 The Worker has its own workflow, `.github/workflows/ask-worker.yml`. It runs on a push to `master`
 that touches `worker/**`, `package.json`, `package-lock.json`, or the workflow, and by hand through
@@ -166,7 +166,7 @@ suite and the request assertions assume the root deployment.
 | `npm run worker:dev` | Wrangler dev server on `http://localhost:8787` |
 | `npm run worker:deploy` | Wrangler deploy of the Worker |
 | `npm run lint:design` | lint `DESIGN.md` with the pinned local `designmd` binary from `@google/design.md` 0.4.0 |
-| `npm run check` | lint, build, typecheck, worker typecheck, worker tests, token check, artifact check, Chromium suite; stops at the first failure |
+| `npm run check` | lint, build, typecheck, worker typecheck, worker tests, token check, artifact check, Chromium suite; stops at the first failure. `--no-e2e` skips the browser suite, which is what CI runs |
 
 `npm run check` is the gate and stops at the first failure. It runs, in order:
 

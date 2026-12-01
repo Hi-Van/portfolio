@@ -71,7 +71,7 @@ disagree about how much process a change gets, that file wins.
 | `lib/ask/` | `config.ts` (the endpoint from `NEXT_PUBLIC_ASK_URL`), `client.ts` (the one POST), `use-ask.ts` (turns, history, retry) |
 | `worker/` | the Cloudflare Worker: `src/index.ts` handler, URL guard, corpus, model adapter, prompt, CORS, rate limit, `wrangler.toml`, vitest tests |
 | `plans/` | the animation plan store: four self-contained motion plans, kept as a record rather than as live specs |
-| `scripts/check.mjs` | the gate: lint, build, site typecheck, worker typecheck, worker tests, tokens, artifacts, chromium; stops at the first failure |
+| `scripts/check.mjs` | the gate: lint, build, site typecheck, worker typecheck, worker tests, tokens, artifacts, chromium; `--no-e2e` skips the browser suite; stops at the first failure |
 | `scripts/check-tokens.mjs` | six role colours: `DESIGN.md` against `app/globals.css`, plus both dark ramps |
 | `scripts/check-artifacts.mjs` | generated art structure, allowed icon imports, favicon, both built documents |
 | `scripts/sync-art.mjs` | regenerates the two inline art modules from the prototype `index.html` |
@@ -265,6 +265,14 @@ there breaks the site build, not only the Worker.
 **`DESIGN.md` drifts silently.** The design linter cannot see `app/globals.css`. `scripts/check-tokens.mjs`
 is the only thing that catches a colour changed in one place and not the other, and `lint:design` catches
 spec-shape errors. Run both through `npm run check`.
+
+**The CI browser image is pinned twice.** `check.yml` runs the e2e matrix in
+`mcr.microsoft.com/playwright:v<version>-<ubuntu>`, and Playwright looks inside that image for the
+browser build matching the installed `@playwright/test`. The tag must move with the dependency;
+`node scripts/check.mjs` fails with the fix when it does not. The container runs as root while GitHub
+sets `HOME=/github/home`, which the image owns as `pwuser`, and Firefox refuses to launch in that
+combination. The job sets `HOME: /root` for that reason; remove it and only Firefox breaks, with an
+error about a home directory.
 
 **`preview/` is deliberately absent.** The prototype's screenshot folder was not copied. It contains
 rejected directions and is never the reference; the reference is the current code rendered in a browser.
