@@ -17,6 +17,21 @@ const steps = [
 			'false',
 		],
 	],
+	[
+		'worker',
+		process.execPath,
+		['node_modules/typescript/bin/tsc', '-p', 'worker/tsconfig.json'],
+	],
+	[
+		'worker:test',
+		process.execPath,
+		[
+			'node_modules/vitest/vitest.mjs',
+			'run',
+			'--config',
+			'worker/vitest.config.ts',
+		],
+	],
 	['tokens', process.execPath, ['scripts/check-tokens.mjs']],
 	['artifacts', process.execPath, ['scripts/check-artifacts.mjs']],
 	[
