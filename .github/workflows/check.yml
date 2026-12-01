@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      NEXT_PUBLIC_ASK_URL: ${{ vars.NEXT_PUBLIC_ASK_URL || 'https://ask.vansiriso.uk' }}
     concurrency:
       group: check-${{ github.ref }}
       cancel-in-progress: true

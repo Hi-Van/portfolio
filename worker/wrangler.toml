@@ -14,3 +14,11 @@ simple = { limit = 6, period = 60 }
 
 [observability]
 enabled = true
+
+# Wrangler creates the DNS record and certificate for this host on the first
+# deploy, so no separate Cloudflare dashboard step is needed once the zone is
+# active on the account. The site build reads the same host through
+# NEXT_PUBLIC_ASK_URL.
+[[routes]]
+pattern = "ask.vansiriso.uk"
+custom_domain = true
