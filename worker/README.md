@@ -149,6 +149,9 @@ the typecheck and the tests but does not publish: the deploy step is gated on
 with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
 The model key is not passed: it is already stored in Cloudflare.
 
+This work landed on `develop`. It does not push `master` and does not deploy the Worker; the first
+deploy is a separate production decision.
+
 The custom domain is a route in `wrangler.toml`:
 
 ```toml
