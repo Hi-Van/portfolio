@@ -17,10 +17,12 @@ const DECORATION =
 	'[text-decoration-color:color-mix(in_srgb,var(--data)_35%,transparent)]';
 
 // The concept's pulse: 1s ease-in-out between 0.25 and 1, offset per dot. The
-// reduced-motion variant removes the animation name entirely, so the dots sit
-// at full opacity instead of a collapsed first frame.
+// base opacity is the keyframe's resting value, so a dot waiting out its delay
+// starts dim instead of snapping from 1 to 0.25. The reduced-motion variant
+// removes the animation name and restores full opacity, rather than holding a
+// collapsed first frame.
 const DOT =
-	'size-1 rounded-[1px] bg-data motion-safe:animate-ask-pulse motion-reduce:animate-none motion-reduce:opacity-100';
+	'size-1 rounded-[1px] bg-data opacity-25 motion-safe:animate-ask-pulse motion-reduce:animate-none motion-reduce:opacity-100';
 
 function Paragraphs({ lines }: { lines: string[] }) {
 	return (

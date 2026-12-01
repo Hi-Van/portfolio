@@ -499,9 +499,30 @@ test('ask: the header sits at the top at 390 and 1440, and at the bottom on the 
 		await page.goto('/ask/');
 
 		const header = await page.locator('header.top').boundingBox();
+		const bar = await page.locator('header.top .bar').boundingBox();
+		const bottomOffset = await page
+			.locator('header.top')
+			.evaluate((element) =>
+				Number.parseFloat(getComputedStyle(element).bottom)
+			);
 
 		expect(header, `${width} header`).not.toBeNull();
-		expect(Math.round(header?.y ?? -1), `${width} header top`).toBe(16);
+		expect(bar, `${width} bar`).not.toBeNull();
+		if (!header || !bar) return;
+
+		expect(Math.round(header.y), `${width} header top`).toBe(16);
+
+		// `getComputedStyle().bottom` reports the used offset for a cleared
+		// anchor, never the string `auto`, so the regression is checked on the
+		// geometry instead: a surviving phone `bottom` anchor parks the offset
+		// at the 10px dock and stretches the fixed header to the bottom edge.
+		// `/ask/` keeps the header exactly as tall as its bar.
+		expect(bottomOffset, `${width} header bottom offset`).toBeGreaterThan(
+			16
+		);
+		expect(Math.round(header.height), `${width} header height`).toBe(
+			Math.round(bar.height)
+		);
 	}
 
 	await page.setViewportSize({ width: 390, height: HEIGHT });

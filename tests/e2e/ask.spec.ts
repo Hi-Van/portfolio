@@ -29,6 +29,12 @@ const CORS = {
 /** The acceptance widths for the chat shell, cold and with a fit card. */
 const ASK_WIDTHS = [320, 390, 520, 860, 861, 900, 1024, 1440] as const;
 
+/**
+ * How long a stubbed answer is held back while the typing row is inspected.
+ * Long enough that several DOM reads cannot outlast it on a loaded runner.
+ */
+const TYPING_HOLD = 2000;
+
 type AskCall = {
 	method: string;
 	pathname: string;
@@ -1028,7 +1034,7 @@ test.describe('accessibility', () => {
 
 	test('the log is busy while a request is pending', async ({ page }) => {
 		await interceptAsk(page, async (route) => {
-			await new Promise((resolve) => setTimeout(resolve, 600));
+			await new Promise((resolve) => setTimeout(resolve, TYPING_HOLD));
 			await respondWith(route, 200, answerFixture);
 		});
 
@@ -1048,7 +1054,7 @@ test.describe('accessibility', () => {
 		page,
 	}) => {
 		await interceptAsk(page, async (route) => {
-			await new Promise((resolve) => setTimeout(resolve, 600));
+			await new Promise((resolve) => setTimeout(resolve, TYPING_HOLD));
 			await respondWith(route, 200, answerFixture);
 		});
 
@@ -1070,7 +1076,7 @@ test.describe('motion', () => {
 	/** A delayed answer keeps the typing row on screen long enough to read. */
 	async function openTyping(page: Page, fixture: AskFixture) {
 		await interceptAsk(page, async (route) => {
-			await new Promise((resolve) => setTimeout(resolve, 600));
+			await new Promise((resolve) => setTimeout(resolve, TYPING_HOLD));
 			await respondWith(route, 200, fixture);
 		});
 
@@ -1114,6 +1120,28 @@ test.describe('motion', () => {
 			'0.16s',
 			'0.32s',
 		]);
+
+		const resting = await dots.evaluateAll((nodes) =>
+			nodes.map((node) => {
+				const fill = getComputedStyle(node).animationFillMode;
+
+				// Cancelling removes the animation's effect, so this is the
+				// opacity a dot shows while it waits out its delay.
+				for (const animation of node.getAnimations()) {
+					animation.cancel();
+				}
+
+				return { fill, opacity: getComputedStyle(node).opacity };
+			})
+		);
+
+		// The wave starts on the keyframe's dim frame. With no fill mode a dot
+		// that has not started yet renders at its base opacity, so the base has
+		// to be 0.25 or the dots flash bright and then snap dim.
+		for (const dot of resting) {
+			expect(dot.fill).toBe('none');
+			expect(dot.opacity).toBe('0.25');
+		}
 	});
 
 	test('reduced motion: the dots are static and every duration collapses', async ({
@@ -1283,7 +1311,7 @@ test.describe('viewport', () => {
 		expect(scrollers.scrollY).toBe(0);
 	});
 
-	test('at 390 the composer stays within 16px of the bottom edge', async ({
+	test('at 390 the composer sits on the dock padding, cold and after a fit', async ({
 		page,
 	}) => {
 		await interceptAsk(page, (route) =>
@@ -1292,28 +1320,54 @@ test.describe('viewport', () => {
 
 		await openAsk(page, 390);
 
-		const dockGap = () =>
+		// The composer is the control the brief measures. The dock reserves its
+		// safe-area padding below it, so the composer's own gap to the bottom
+		// edge is the shell's 16px plus that padding; the composer must also sit
+		// flush on the padding box, with nothing between it and the edge.
+		const composerGap = () =>
 			page.evaluate(() => {
+				const composer = document.querySelector('form.composer');
 				const dock = document.querySelector('.dock');
 
-				if (!(dock instanceof HTMLElement)) {
-					throw new Error('The dock is missing');
+				if (
+					!(composer instanceof HTMLElement) ||
+					!(dock instanceof HTMLElement)
+				) {
+					throw new Error('The composer or its dock is missing');
 				}
 
-				return window.innerHeight - dock.getBoundingClientRect().bottom;
+				const reserved =
+					Number.parseFloat(getComputedStyle(dock).paddingBottom) ||
+					0;
+				const dockBottom = dock.getBoundingClientRect().bottom;
+				const composerBottom = composer.getBoundingClientRect().bottom;
+
+				return {
+					gap: window.innerHeight - composerBottom,
+					reserved,
+					slack: dockBottom - composerBottom - reserved,
+				};
 			});
 
-		const cold = await dockGap();
+		const cold = await composerGap();
 
-		expect(cold).toBeGreaterThanOrEqual(0);
-		expect(cold).toBeLessThanOrEqual(16);
+		expect(cold.slack, 'cold composer sits on the padding').toBeCloseTo(
+			0,
+			1
+		);
+		expect(cold.gap).toBeGreaterThanOrEqual(cold.reserved);
+		expect(cold.gap).toBeLessThanOrEqual(cold.reserved + 16);
 
 		await submitQuestion(page, 'Does this posting fit?');
 		await expect(page.locator('.fit')).toBeVisible();
 
-		const warm = await dockGap();
+		const warm = await composerGap();
 
-		expect(warm).toBeGreaterThanOrEqual(0);
-		expect(warm).toBeLessThanOrEqual(16);
+		expect(warm.slack, 'fit composer sits on the padding').toBeCloseTo(
+			0,
+			1
+		);
+		expect(warm.gap).toBeGreaterThanOrEqual(warm.reserved);
+		expect(warm.gap).toBeLessThanOrEqual(warm.reserved + 16);
 	});
 });
