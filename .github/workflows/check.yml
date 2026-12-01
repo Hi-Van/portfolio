@@ -50,9 +50,31 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      projects: ${{ steps.projects.outputs.value }}
+    steps:
+      - name: Choose the engines
+        id: projects
+        env:
+          PR_TARGET: ${{ github.base_ref }}
+          PUSH_BRANCH: ${{ github.ref_name }}
+        run: |
+          # Chromium alone away from master; the deploy gate runs all three.
+          if [ "$PR_TARGET" = master ] || [ "$PUSH_BRANCH" = master ]; then
+            echo 'value=["chromium","firefox","webkit"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'value=["chromium"]' >> "$GITHUB_OUTPUT"
+          fi
+
   e2e:
     name: e2e (${{ matrix.project }})
-    needs: static
+    needs: [static, plan]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -64,9 +86,11 @@ jobs:
       options: --ipc=host
     timeout-minutes: 15
     strategy:
-      fail-fast: false
+      # A failing engine stops the rest, so a red master run costs one job
+      # instead of three. Off master the matrix holds chromium alone.
+      fail-fast: true
       matrix:
-        project: [chromium, firefox, webkit]
+        project: ${{ fromJSON(needs.plan.outputs.projects) }}
     env:
       # A container job runs as root but GitHub points HOME at /github/home,
       # which this image owns as pwuser. Firefox refuses to start in that
