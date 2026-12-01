@@ -670,6 +670,32 @@ test.describe('message detail', () => {
 		expect(columns.split(' ')).toHaveLength(2);
 		expect(columns.startsWith('84px')).toBe(true);
 
+		// The evidence shares the requirement's left edge and sits on the row
+		// below it, rather than auto-placing under the status tag.
+		const geometry = await page
+			.locator('.fit__row')
+			.first()
+			.evaluate((row) => {
+				const requirement = row.querySelector('.fit__req');
+				const evidence = row.querySelector('.fit__ev');
+
+				if (!requirement || !evidence) {
+					return null;
+				}
+
+				const requirementBox = requirement.getBoundingClientRect();
+				const evidenceBox = evidence.getBoundingClientRect();
+
+				return {
+					leftDelta: Math.abs(evidenceBox.left - requirementBox.left),
+					topDelta: evidenceBox.top - requirementBox.top,
+				};
+			});
+
+		expect(geometry).not.toBeNull();
+		expect(geometry?.leftDelta ?? 1).toBeLessThan(0.5);
+		expect(geometry?.topDelta ?? 0).toBeGreaterThan(0);
+
 		await page.setViewportSize({ width: 320, height: 900 });
 		await settleFrames(page);
 

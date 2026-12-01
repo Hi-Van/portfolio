@@ -20,8 +20,12 @@ const STATUS: Record<
 const TAG =
 	"fit__tag inline-flex items-center gap-1.5 whitespace-nowrap text-[10px] font-semibold tracking-[0.1em] uppercase before:size-[5px] before:rounded-[1px] before:bg-current before:content-[''] max-[520px]:self-start max-[520px]:pt-0.5";
 
+// The phone grid drops to two tracks, so the evidence has to be placed in the
+// second one explicitly; auto-placement would drop it under the status tag.
 const EVIDENCE =
-	'fit__ev text-[11.5px] whitespace-nowrap text-data underline underline-offset-2 [text-decoration-color:color-mix(in_srgb,var(--data)_35%,transparent)]';
+	'fit__ev text-[11.5px] whitespace-nowrap max-[520px]:col-start-2 max-[520px]:justify-self-start';
+const EVIDENCE_LINK = `${EVIDENCE} text-data underline underline-offset-2 [text-decoration-color:color-mix(in_srgb,var(--data)_35%,transparent)]`;
+const EVIDENCE_NONE = `${EVIDENCE} fit__ev--none text-subtle`;
 
 /**
  * The fit check: the met count the Worker recomputed from the rows, the role it
@@ -67,11 +71,11 @@ export function FitCard({ payload }: { payload: FitPayload }) {
 								{row.requirement}
 							</span>
 							{row.href ? (
-								<a href={row.href} className={EVIDENCE}>
+								<a href={row.href} className={EVIDENCE_LINK}>
 									{row.evidence}
 								</a>
 							) : (
-								<span className="fit__ev fit__ev--none text-[11.5px] whitespace-nowrap text-subtle">
+								<span className={EVIDENCE_NONE}>
 									{row.evidence}
 								</span>
 							)}
