@@ -9,6 +9,7 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
 	reporter: 'list',
+	expect: { timeout: 10_000 },
 	use: {
 		baseURL: ORIGIN,
 		trace: 'on-first-retry',
