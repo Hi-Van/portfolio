@@ -70,6 +70,10 @@
 	--radius-chip: var(--r-chip);
 	--radius-island: var(--r-island);
 	--radius-secondary: var(--r-secondary);
+	--radius-surface: var(--r-surface);
+
+	--text-chat: var(--t-chat);
+	--text-chat--line-height: 1.62;
 
 	--spacing-pad: var(--pad);
 	--spacing-section: var(--section);
@@ -106,10 +110,18 @@
 	--pad: 32px;
 	--section: 124px;
 
+	--chat: 860px;
+	--chat-pad: 24px;
+	--compose: 680px;
+	--chat-leading: 1.62;
+	--bar-top: 16px;
+	--bar-h: 62px;
+
 	--r-secondary: 6px;
 	--r-control: 8px;
 	--r-chip: 7px;
 	--r-island: 10px;
+	--r-surface: 14px;
 
 	--t-display: 68px;
 	--t-h2: 34px;
@@ -118,6 +130,7 @@
 	--t-body: 17px;
 	--t-small: 13px;
 	--t-micro: 11px;
+	--t-chat: 16.5px;
 
 	color-scheme: light;
 }
@@ -195,16 +208,33 @@
 	}
 }
 
+@media (max-width: 861px) {
+	:root {
+		--bar-h: 56px;
+	}
+}
+
 @media (max-width: 520px) {
 	:root {
 		--t-display: 38px;
 		--t-num: 30px;
+		--chat-pad: 18px;
+		--t-chat: 16px;
 	}
 }
 
 @layer base {
 	html {
 		-webkit-text-size-adjust: 100%;
+	}
+
+	/* The ask page never scrolls the document; the transcript is the scroller.
+	   Both elements clip, or the html element reports the log's height and the
+	   page gains a second scrollbar. */
+	html:has(.ask),
+	body:has(.ask) {
+		height: 100%;
+		overflow: hidden;
 	}
 
 	body {
