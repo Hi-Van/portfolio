@@ -145,6 +145,12 @@ describe('parseAnswerPayload: accepted', () => {
 		).toBe('Remote only.');
 	});
 
+	it('keeps an emoji surrogate pair', () => {
+		expect(
+			acceptedAnswer({ ...answer, paragraphs: ['Built 👍'] }).paragraphs
+		).toEqual(['Built 👍']);
+	});
+
 	it('accepts a gap row without an href', () => {
 		const payload = acceptedFit({
 			...fit,
@@ -184,6 +190,18 @@ describe('parseAnswerPayload: rejected', () => {
 		[
 			'a paragraph with a control character',
 			{ ...answer, paragraphs: ['a\u0000b'] },
+		],
+		[
+			'a paragraph with a right-to-left override',
+			{ ...answer, paragraphs: ['a\u202Eb'] },
+		],
+		[
+			'a paragraph with a zero-width space',
+			{ ...answer, paragraphs: ['a\u200Bb'] },
+		],
+		[
+			'a paragraph with a lone surrogate',
+			{ ...answer, paragraphs: ['a\ud800'] },
 		],
 		[
 			'a source href outside the allowlist',

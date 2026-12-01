@@ -69,20 +69,45 @@ export const LIMITS = {
 
 const ALLOWED_HREFS = new Set<string>(ALLOWED_SOURCE_HREFS);
 
+const REJECTED_RANGES: readonly (readonly [number, number])[] = [
+	[0x00, 0x08],
+	[0x0e, 0x1f],
+	[0x7f, 0x9f],
+	[0x200b, 0x200f],
+	[0x202a, 0x202e],
+	[0x2066, 0x2069],
+];
+
+function isRejectedCodeUnit(code: number): boolean {
+	return REJECTED_RANGES.some(([min, max]) => code >= min && code <= max);
+}
+
 /**
- * Reject C0 and C1 control characters. Whitespace controls (\t, \n, \r, \f,
- * \v) are already collapsed to a space by `normalizeText`, so anything left in
- * these ranges is unexpected input.
+ * Reject control, bidi, zero-width, and unpaired-surrogate characters.
+ * Whitespace controls (\t, \n, \r, \f, \v) are already collapsed to a space by
+ * `normalizeText`, so anything left in these ranges is unexpected input.
+ * Surrogate pairs are kept, so emoji and other astral characters pass.
  */
-function hasControlChar(value: string): boolean {
+function hasUnsafeChar(value: string): boolean {
 	for (let index = 0; index < value.length; index += 1) {
 		const code = value.charCodeAt(index);
 
-		if (code <= 0x08 || (code >= 0x0e && code <= 0x1f)) {
+		if (isRejectedCodeUnit(code)) {
 			return true;
 		}
 
-		if (code >= 0x7f && code <= 0x9f) {
+		if (code >= 0xd800 && code <= 0xdbff) {
+			const low = value.charCodeAt(index + 1);
+
+			if (!(low >= 0xdc00 && low <= 0xdfff)) {
+				return true;
+			}
+
+			index += 1;
+			continue;
+		}
+
+		if (code >= 0xdc00 && code <= 0xdfff) {
 			return true;
 		}
 	}
@@ -144,7 +169,7 @@ function text(value: unknown, maxChars: number): string | null {
 		return null;
 	}
 
-	if (hasControlChar(clean)) {
+	if (hasUnsafeChar(clean)) {
 		return null;
 	}
 
@@ -306,7 +331,7 @@ function parseAssumed(value: unknown): string | null | undefined {
 		return null;
 	}
 
-	if (clean.length > LIMITS.paragraphChars || hasControlChar(clean)) {
+	if (clean.length > LIMITS.paragraphChars || hasUnsafeChar(clean)) {
 		return undefined;
 	}
 
