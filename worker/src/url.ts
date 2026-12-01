@@ -19,8 +19,70 @@ const LOCAL_SUFFIXES = [
 	'.onion',
 ] as const;
 
-const DROPPED_ELEMENTS =
-	'script, style, noscript, svg, template, nav, footer, header, form, iframe';
+const DROPPED_ELEMENTS = [
+	'script',
+	'style',
+	'noscript',
+	'svg',
+	'template',
+	'nav',
+	'footer',
+	'header',
+	'form',
+	'iframe',
+] as const;
+
+const DROPPED_SELECTOR = DROPPED_ELEMENTS.join(', ');
+
+/** Block-level boundaries become a space so two blocks never glue together. */
+const BLOCK_SELECTOR = [
+	'p',
+	'div',
+	'br',
+	'hr',
+	'li',
+	'dt',
+	'dd',
+	'blockquote',
+	'pre',
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6',
+	'table',
+	'caption',
+	'tr',
+	'td',
+	'th',
+	'thead',
+	'tbody',
+	'tfoot',
+	'ul',
+	'ol',
+	'dl',
+	'section',
+	'article',
+	'aside',
+	'main',
+	'figure',
+	'figcaption',
+	'details',
+	'summary',
+	'address',
+].join(', ');
+
+/**
+ * `HTMLRewriter` throws "No end tag" when a skipped element is self-closed, so
+ * the self-closed forms of the dropped tags are expanded before the pass. The
+ * rewrite only feeds text extraction, so touching an attribute value that
+ * happens to contain such a string is harmless.
+ */
+const SELF_CLOSED_DROPPED = new RegExp(
+	`<(${DROPPED_ELEMENTS.join('|')})((?:\\s+(?:[^<>"']|"[^"]*"|'[^']*')*)?)\\s*/>`,
+	'gi'
+);
 
 export type UrlRejection =
 	| 'scheme'
@@ -42,7 +104,8 @@ export type PageFailure =
 	| 'too-large'
 	| 'timeout'
 	| 'redirect'
-	| 'empty';
+	| 'empty'
+	| 'url';
 
 export type PageResult =
 	| {
@@ -207,8 +270,8 @@ async function readBody(
 
 			chunks.push(value);
 		}
-	} catch {
-		return { ok: false, reason: 'fetch' };
+	} catch (error) {
+		return { ok: false, reason: failureFor(error) };
 	}
 
 	return { ok: true, bytes: concatChunks(chunks) };
@@ -231,50 +294,57 @@ function cap(value: string): string {
 }
 
 /**
- * Collects the text nodes inside `body` while skipping elements that carry
- * chrome or code rather than content. `onEndTag` keeps the skip depth honest
- * for nested markup, so a `nav` inside `header` only counts once.
+ * Collects the text shown on the page, collapsed to single spaces.
  *
- * HTMLRewriter fires nothing for the implied `body` of a bare fragment, so the
- * body reading is used only when the document carries a real `body` start tag;
- * otherwise the document reading stands in. A fragment has no head anyway.
+ * The first pass removes the elements that carry chrome or code rather than
+ * content, and writes a space at each block boundary so two blocks never glue
+ * together. Spaces are added structurally rather than between text chunks:
+ * `HTMLRewriter` splits a single text node at stream boundaries, so joining
+ * chunks with a space would break words apart.
+ *
+ * `HTMLRewriter` fires nothing for the implied `body` of a bare fragment, so
+ * the body reading is used only when the document carries a real `body` start
+ * tag; otherwise the document reading stands in. A fragment has no head anyway.
  */
 export async function extractText(html: string): Promise<string> {
-	let skipDepth = 0;
+	const cleaned = await new HTMLRewriter()
+		.on(DROPPED_SELECTOR, {
+			element(element) {
+				element.remove();
+			},
+		})
+		.on(BLOCK_SELECTOR, {
+			element(element) {
+				element.before(' ', { html: false });
+			},
+		})
+		.transform(
+			new Response(html.replace(SELF_CLOSED_DROPPED, '<$1$2></$1>'))
+		)
+		.text();
+
 	let hasBody = false;
 	let bodyText = '';
 	let documentText = '';
 
-	const rewriter = new HTMLRewriter()
-		.on(DROPPED_ELEMENTS, {
-			element(element) {
-				skipDepth += 1;
-				element.onEndTag(() => {
-					skipDepth -= 1;
-				});
-			},
-		})
+	await new HTMLRewriter()
 		.on('body', {
 			element() {
 				hasBody = true;
 			},
 			text(chunk) {
-				if (skipDepth === 0) {
-					bodyText += chunk.text;
-				}
+				bodyText += chunk.text;
 			},
 		})
 		.onDocument({
 			text(chunk) {
-				if (skipDepth === 0) {
-					documentText += chunk.text;
-				}
+				documentText += chunk.text;
 			},
-		});
+		})
+		.transform(new Response(cleaned))
+		.text();
 
-	await rewriter.transform(new Response(html)).text();
-
-	return hasBody ? bodyText : documentText;
+	return collapse(hasBody ? bodyText : documentText);
 }
 
 function resolveLocation(
@@ -305,7 +375,7 @@ export async function fetchPage(
 	const check = checkUrl(raw);
 
 	if (!check.ok) {
-		return { ok: false, reason: 'fetch' };
+		return { ok: false, reason: 'url' };
 	}
 
 	const request = deps?.fetch ?? globalThis.fetch;
@@ -348,8 +418,9 @@ export async function fetchPage(
 		}
 
 		const contentType = response.headers.get('content-type') ?? '';
-		const isHtml = contentType.startsWith('text/html');
-		const isText = contentType.startsWith('text/plain');
+		const mediaType = contentType.trim().toLowerCase();
+		const isHtml = mediaType.startsWith('text/html');
+		const isText = mediaType.startsWith('text/plain');
 
 		if (!isHtml && !isText) {
 			return { ok: false, reason: 'content-type' };

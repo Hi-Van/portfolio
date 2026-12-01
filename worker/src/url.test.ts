@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { checkUrl, fetchPage } from './url';
+import { checkUrl, extractText, fetchPage } from './url';
 
 type FetchLike = typeof fetch;
+type ScriptedFetch = { fetch: FetchLike; calls: () => number };
 
 function fixedFetch(make: () => Response): FetchLike {
 	return (async () => make()) as unknown as FetchLike;
 }
 
-function scriptedFetch(steps: (() => Response)[]): FetchLike {
+function scriptedFetch(steps: (() => Response)[]): ScriptedFetch {
 	let index = 0;
 
-	return (async () => {
-		const step = steps[Math.min(index, steps.length - 1)];
-		index += 1;
+	return {
+		calls: () => index,
+		fetch: (async () => {
+			const step = steps[Math.min(index, steps.length - 1)];
+			index += 1;
 
-		return step();
-	}) as unknown as FetchLike;
+			return step();
+		}) as unknown as FetchLike,
+	};
 }
 
 function response(
@@ -257,6 +261,24 @@ describe('fetchPage', () => {
 		expect(result).toEqual({ ok: false, reason: 'content-type' });
 	});
 
+	it('reports a mixed-case content type as supported', async () => {
+		const result = await fetchPage('https://example.com/shouty', {
+			fetch: fixedFetch(() =>
+				response('<p>Loud.</p>', {
+					contentType: 'Text/HTML; charset=UTF-8',
+				})
+			),
+		});
+
+		expect(result.ok).toBe(true);
+
+		if (!result.ok) {
+			return;
+		}
+
+		expect(result.text).toBe('Loud.');
+	});
+
 	it('reports a declared body over 512000 bytes', async () => {
 		const result = await fetchPage('https://example.com/big', {
 			fetch: fixedFetch(
@@ -327,6 +349,27 @@ describe('fetchPage', () => {
 		expect(result).toEqual({ ok: false, reason: 'timeout' });
 	});
 
+	it('reports a timeout when the body stream aborts', async () => {
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.error(
+					new DOMException('The operation was aborted.', 'AbortError')
+				);
+			},
+		});
+
+		const result = await fetchPage('https://example.com/stalled', {
+			fetch: fixedFetch(
+				() =>
+					new Response(stream, {
+						headers: { 'content-type': 'text/html' },
+					})
+			),
+		});
+
+		expect(result).toEqual({ ok: false, reason: 'timeout' });
+	});
+
 	it('reports a network failure', async () => {
 		const result = await fetchPage('https://example.com/down', {
 			fetch: (async () => {
@@ -338,24 +381,28 @@ describe('fetchPage', () => {
 	});
 
 	it('refuses a redirect to a private address', async () => {
+		const script = scriptedFetch([() => redirect('https://127.0.0.1/')]);
 		const result = await fetchPage('https://example.com/go', {
-			fetch: scriptedFetch([() => redirect('https://127.0.0.1/')]),
+			fetch: script.fetch,
 		});
 
 		expect(result).toEqual({ ok: false, reason: 'redirect' });
+		expect(script.calls()).toBe(1);
 	});
 
-	it('follows up to three redirects', async () => {
+	it('follows up to three redirects in four requests', async () => {
+		const script = scriptedFetch([
+			() => redirect('/two'),
+			() => redirect('https://example.com/three'),
+			() => redirect('https://example.com/four'),
+			() => response('<p>Arrived.</p>', { contentType: 'text/html' }),
+		]);
 		const result = await fetchPage('https://example.com/one', {
-			fetch: scriptedFetch([
-				() => redirect('/two'),
-				() => redirect('https://example.com/three'),
-				() => redirect('https://example.com/four'),
-				() => response('<p>Arrived.</p>', { contentType: 'text/html' }),
-			]),
+			fetch: script.fetch,
 		});
 
 		expect(result.ok).toBe(true);
+		expect(script.calls()).toBe(4);
 
 		if (!result.ok) {
 			return;
@@ -366,16 +413,18 @@ describe('fetchPage', () => {
 	});
 
 	it('refuses a fourth redirect', async () => {
+		const script = scriptedFetch([
+			() => redirect('https://example.com/two'),
+			() => redirect('https://example.com/three'),
+			() => redirect('https://example.com/four'),
+			() => redirect('https://example.com/five'),
+		]);
 		const result = await fetchPage('https://example.com/one', {
-			fetch: scriptedFetch([
-				() => redirect('https://example.com/two'),
-				() => redirect('https://example.com/three'),
-				() => redirect('https://example.com/four'),
-				() => redirect('https://example.com/five'),
-			]),
+			fetch: script.fetch,
 		});
 
 		expect(result).toEqual({ ok: false, reason: 'redirect' });
+		expect(script.calls()).toBe(4);
 	});
 
 	it('reports a page with no visible text', async () => {
@@ -434,6 +483,40 @@ describe('fetchPage', () => {
 			),
 		});
 
-		expect(result.ok).toBe(false);
+		expect(result).toEqual({ ok: false, reason: 'url' });
+	});
+});
+
+describe('extractText', () => {
+	it('collapses whitespace to single spaces', async () => {
+		expect(
+			await extractText('<p>  Senior   Engineer, </p>\n<p>Platform </p>')
+		).toBe('Senior Engineer, Platform');
+	});
+
+	it('keeps two blocks from gluing together', async () => {
+		expect(await extractText('<p>Senior</p><p>Engineer</p>')).toBe(
+			'Senior Engineer'
+		);
+	});
+
+	it('keeps the text before a self-closed skip element', async () => {
+		expect(await extractText('<p>Before</p><svg/>')).toBe('Before');
+	});
+
+	it('keeps the text after a self-closed skip element', async () => {
+		expect(await extractText('<p>Before</p><svg/><p>After</p>')).toBe(
+			'Before After'
+		);
+	});
+
+	it('keeps the text before an unclosed skip element', async () => {
+		expect(await extractText('<p>Before</p><nav>Menu')).toBe('Before');
+	});
+
+	it('keeps the text before an unclosed skip element with markup inside', async () => {
+		expect(await extractText('<p>Before</p><nav>Menu<p>After</p>')).toBe(
+			'Before'
+		);
 	});
 });
