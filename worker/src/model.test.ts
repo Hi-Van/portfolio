@@ -205,6 +205,25 @@ function completion(content: unknown): Response {
 	);
 }
 
+function abortError(): Error {
+	const error = new Error('The operation was aborted.');
+	error.name = 'AbortError';
+
+	return error;
+}
+
+/** Headers arrive, then the body read fails mid-stream. */
+function erroredBody(error: unknown, status = 200): Response {
+	return new Response(
+		new ReadableStream({
+			start(controller) {
+				controller.error(error);
+			},
+		}),
+		{ status }
+	);
+}
+
 function bodyOf(call: RecordedCall): JsonObject {
 	return JSON.parse(String(call.init.body)) as JsonObject;
 }
@@ -345,15 +364,33 @@ describe('askModel: failures', () => {
 	});
 
 	it('maps an abort to timeout', async () => {
-		const abort = new Error('The operation was aborted.');
-		abort.name = 'AbortError';
-
 		const { fetch } = recorder(() => {
-			throw abort;
+			throw abortError();
 		});
 		const error = await rejectionOf(askModel(ENV, MESSAGES, { fetch }));
 
 		expect(error.reason).toBe('timeout');
+	});
+
+	it('maps an abort while reading the envelope body to timeout', async () => {
+		const { fetch } = recorder(() => erroredBody(abortError()));
+		const error = await rejectionOf(askModel(ENV, MESSAGES, { fetch }));
+
+		expect(error.reason).toBe('timeout');
+	});
+
+	it('maps an abort while probing the 400 body to timeout', async () => {
+		const { fetch } = recorder(() => erroredBody(abortError(), 400));
+		const error = await rejectionOf(askModel(ENV, MESSAGES, { fetch }));
+
+		expect(error.reason).toBe('timeout');
+	});
+
+	it('maps a non-JSON envelope body to upstream', async () => {
+		const { fetch } = recorder(() => new Response('not json'));
+		const error = await rejectionOf(askModel(ENV, MESSAGES, { fetch }));
+
+		expect(error.reason).toBe('upstream');
 	});
 
 	it('maps a network failure to upstream', async () => {

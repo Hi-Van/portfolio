@@ -146,8 +146,12 @@ const RESPONSE_FORMAT = {
 	},
 };
 
-/** An abort or a timeout is the same outcome for the reader: it took too long. */
-function failureFor(error: unknown): ModelErrorReason {
+/**
+ * An abort or a timeout is the same outcome for the reader: it took too long.
+ * Everything else is the provider's problem. `AbortSignal.timeout` keeps running
+ * after `fetch` resolves, so the body reads use this too.
+ */
+function modelFailure(error: unknown): ModelErrorReason {
 	const name =
 		typeof error === 'object' && error !== null
 			? (error as { name?: unknown }).name
@@ -205,7 +209,7 @@ async function send(
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		});
 	} catch (error) {
-		throw new ModelError(failureFor(error));
+		throw new ModelError(modelFailure(error));
 	}
 }
 
@@ -224,11 +228,18 @@ export async function askModel(
 
 	let response = await send(env, messages, request, true);
 
-	if (
-		response.status === 400 &&
-		(await response.text()).includes('response_format')
-	) {
-		response = await send(env, messages, request, false);
+	if (response.status === 400) {
+		let body: string;
+
+		try {
+			body = await response.text();
+		} catch (error) {
+			throw new ModelError(modelFailure(error));
+		}
+
+		if (body.includes('response_format')) {
+			response = await send(env, messages, request, false);
+		}
 	}
 
 	if (response.status < 200 || response.status > 299) {
@@ -239,8 +250,8 @@ export async function askModel(
 
 	try {
 		envelope = await response.json();
-	} catch {
-		throw new ModelError('upstream');
+	} catch (error) {
+		throw new ModelError(modelFailure(error));
 	}
 
 	const content = contentOf(envelope);
