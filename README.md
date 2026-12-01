@@ -50,8 +50,9 @@ suite:
 npx playwright install chromium
 ```
 
-The Firefox and WebKit projects (`npm run test:browsers`, and CI after the gate) need those engines
-too. One command installs all three:
+The Firefox and WebKit projects (`npm run test:browsers`) need those engines too. CI does not install
+them: its browser jobs run in the Playwright image, which already contains all three. Locally, one
+command installs all three:
 
 ```sh
 npx playwright install --with-deps chromium firefox webkit
@@ -272,15 +273,27 @@ deploys the Worker. The pre-cutover `web/` application is at tag `archive/master
 
 ## CI
 
-`.github/workflows/check.yml` runs on pushes to `develop` and `master`, and on pull requests: Node 22,
-`npm ci`, Playwright Chromium, Firefox, and WebKit with system dependencies, `npm run lint:design`
-with the local pinned binary, `npm run check` (which runs the worker typecheck and tests and the
-Chromium suite), then `npx playwright test --project=firefox --project=webkit`. The check job sets
-`NEXT_PUBLIC_ASK_URL` for the build, and a repository variable of the same name overrides the default.
-The job needs network access for `npm ci`, `npx playwright install`, and the build-time font download.
+`.github/workflows/check.yml` runs on pushes to `develop` and `master`, and on pull requests. It has
+two building jobs and a deploy that waits for both.
 
-On a push to `master`, the check job uploads `out/` as the `site` artifact, and the deploy job
-publishes it to `gh-pages`. The deploy job requests `contents: write`, uses the job's
-`GITHUB_TOKEN`, and runs in a `pages` concurrency group that queues rather than cancels. A failed
-check leaves `gh-pages` untouched. The Worker is deployed by `ask-worker.yml`, not by this workflow,
-and only from `master`.
+The `static checks` job runs on Node 22: `npm ci`, `npm run lint:design` with the local pinned
+binary, then `node scripts/check.mjs --no-e2e`, which is the same gate as `npm run check` minus the
+browser suite (lint, build, site typecheck, worker typecheck, worker tests, tokens, artifacts). It
+uploads `out/` as the `site` artifact. It sets `NEXT_PUBLIC_ASK_URL` for the build, and a repository
+variable of the same name overrides the default. It needs network access for `npm ci` and the
+build-time font download.
+
+The `e2e (<project>)` job runs once per engine, in parallel, as a matrix over chromium, firefox, and
+webkit, with `fail-fast: false`. Each job runs in `mcr.microsoft.com/playwright:v1.64.1-resolute`,
+which pins the same Playwright version as `package-lock.json` and ships the browsers and their system
+dependencies. **There is no `playwright install` step**: `--with-deps` ran an apt install that cost 13
+minutes per run, and the browser cache could not offset it. The image must be bumped with
+`@playwright/test`. Each job runs `npm ci`, downloads `site` into `out/`, and runs
+`npx playwright test --project=<project>`; a failure uploads the HTML report and `test-results/`
+(the traces) for seven days.
+
+On a push to `master`, the deploy job publishes the `site` artifact to `gh-pages`. It requests
+`contents: write`, uses the job's `GITHUB_TOKEN`, and runs in a `pages` concurrency group that queues
+rather than cancels. A failed check leaves `gh-pages` untouched. The workflow cancels a superseded run
+on the same ref, except on `master`, where a started deploy finishes. The Worker is deployed by
+`ask-worker.yml`, not by this workflow, and only from `master`.

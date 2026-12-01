@@ -83,7 +83,7 @@ disagree about how much process a change gets, that file wins.
 | `PORTING.md` | the port contract plus this port's decisions |
 | `next.config.ts` | `output: "export"`, `trailingSlash: true`, strict mode |
 | `package.json`, `package-lock.json` | scripts and pinned dependencies; `engines.node` is `>=22` |
-| `.github/workflows/check.yml` | CI: Node 22, `npm ci`, Chromium, Firefox, WebKit, design lint, the gate |
+| `.github/workflows/check.yml` | CI: a static gate job, a parallel per-engine e2e matrix in the pinned Playwright image, then the gh-pages deploy |
 | `components.json`, `biome.json`, `tsconfig.json`, `postcss.config.mjs`, `playwright.config.ts` | tooling |
 
 ## Commands
@@ -318,3 +318,12 @@ On 2026-12-01, `npm run lint:design` reported 0 errors and 0 warnings;
 tokens, artifacts, and all 164 Chromium tests; `npm run test:browsers` passed 326 with the two WebKit keyboard tests skipped; and the Wrangler dry
 run bundled 38.39 KiB with
 the rate-limit, base-URL, model, and origin bindings.
+
+On 2026-12-01, the check workflow was rebuilt around two costs. `playwright install --with-deps` was
+826s of a 19m32s run: the browsers were already cached, so the time was an uncached apt install of the
+system libraries. The gate and the three engines were serial in one job. Now a `static checks` job runs
+`node scripts/check.mjs --no-e2e` and uploads `out/`, and an `e2e (<project>)` matrix runs chromium,
+firefox, and webkit in parallel inside `mcr.microsoft.com/playwright:v1.64.1-resolute`, with no install
+step; the image tag must move with `@playwright/test`. Failed browser jobs upload the HTML report and
+`test-results/`. The workflow concurrency moved to workflow level and does not cancel `master`, and the
+canonical-repo deploy guard is back after the `develop` copy had dropped it.

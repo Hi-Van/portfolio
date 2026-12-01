@@ -1,5 +1,9 @@
 import { spawnSync } from 'node:child_process';
 
+// CI runs the static steps here and the browser suite in a parallel matrix, so
+// it skips the one e2e step rather than paying for a second Chromium run.
+const skipE2e = process.argv.includes('--no-e2e');
+
 const steps = [
 	[
 		'lint',
@@ -34,12 +38,15 @@ const steps = [
 	],
 	['tokens', process.execPath, ['scripts/check-tokens.mjs']],
 	['artifacts', process.execPath, ['scripts/check-artifacts.mjs']],
-	[
+];
+
+if (!skipE2e) {
+	steps.push([
 		'e2e',
 		process.execPath,
 		['node_modules/@playwright/test/cli.js', 'test', '--project=chromium'],
-	],
-];
+	]);
+}
 
 for (const [name, command, args] of steps) {
 	console.log(`\n== ${name} ==`);
