@@ -159,13 +159,13 @@ function mockModelFailure(): string[] {
 	return calls;
 }
 
-/** Mocks a page read and records each requested URL. */
-function mockPage(html: string): string[] {
+/** Mocks a page read and records the requested URL. */
+function mockPage(html: string, url = LINK_URL): string[] {
 	const calls: string[] = [];
 
 	network.use(
-		http.get(LINK_URL, () => {
-			calls.push(LINK_URL);
+		http.get(url, () => {
+			calls.push(url);
 
 			return HttpResponse.html(
 				`<html><body><main><h1>${html}</h1></main></body></html>`
@@ -241,6 +241,35 @@ describe('POST /ask request checks', () => {
 
 		expect(response.status).toBe(403);
 		expect(response.headers.get('access-control-allow-origin')).toBeNull();
+	});
+
+	it('returns 404 for a path other than /ask and serves /ask/', async () => {
+		mockModel(ANSWER);
+
+		const other = await SELF.fetch('https://example.com/other', {
+			method: 'POST',
+			headers: {
+				origin: ORIGIN,
+				'content-type': 'application/json',
+				'cf-connecting-ip': nextIp(),
+			},
+			body: 'x'.repeat(8_193),
+		});
+
+		expect(other.status).toBe(404);
+		expect(await other.json()).toEqual({ error: 'not-found' });
+
+		const trailing = await SELF.fetch('https://example.com/ask/', {
+			method: 'POST',
+			headers: {
+				origin: ORIGIN,
+				'content-type': 'application/json',
+				'cf-connecting-ip': nextIp(),
+			},
+			body: JSON.stringify({ question: 'Where do you work?' }),
+		});
+
+		expect(trailing.status).toBe(200);
 	});
 
 	it('rejects a body without a question', async () => {
@@ -347,6 +376,40 @@ describe('POST /ask link', () => {
 		expect(calls).toHaveLength(0);
 	});
 
+	it('refuses a bare domain with a port without fetching or calling the model', async () => {
+		const calls = mockModel(ANSWER);
+		const portPages = mockPage(
+			'should not be read',
+			'https://linear.app:8443/x'
+		);
+		const barePages = mockPage('should not be read', 'https://linear.app');
+
+		const response = await postJson({
+			question: 'Is linear.app:8443/x a fit?',
+		});
+		const body = (await response.json()) as PayloadBody;
+
+		expect(response.status).toBe(200);
+		expect(body.payload.kind).toBe('refusal');
+		expect(body.payload.paragraphs).toEqual([PUBLIC_LINK_REFUSAL]);
+		expect(portPages).toHaveLength(0);
+		expect(barePages).toHaveLength(0);
+		expect(calls).toHaveLength(0);
+	});
+
+	it('does not fetch a numeric-label domain', async () => {
+		const calls = mockModel(ANSWER);
+		const pages = mockPage('should not be read', 'https://2.0.dev');
+
+		const response = await postJson({ question: 'version 2.0.dev is out' });
+		const body = (await response.json()) as PayloadBody;
+
+		expect(response.status).toBe(200);
+		expect(body.payload.kind).toBe('answer');
+		expect(pages).toHaveLength(0);
+		expect(calls).toHaveLength(1);
+	});
+
 	it('reads a valid link and puts the page inside the posting block', async () => {
 		const pageCalls = mockPage(
 			'Senior Platform Engineer. TypeScript and platform work.'
@@ -451,6 +514,17 @@ describe('findLink', () => {
 
 	it('does not take a prefix of a longer hostname', () => {
 		expect(findLink('See foo.co.uk for the posting.')).toBeNull();
+	});
+
+	it('keeps a port so the guard can reject it', () => {
+		expect(findLink('example.com:8080')).toBe('https://example.com:8080');
+		expect(findLink('example.com:8443/careers/role')).toBe(
+			'https://example.com:8443/careers/role'
+		);
+	});
+
+	it('ignores a fully numeric registrable label', () => {
+		expect(findLink('version 2.0.dev is out')).toBeNull();
 	});
 
 	it('trims sentence punctuation after a link', () => {

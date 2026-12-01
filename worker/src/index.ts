@@ -49,14 +49,15 @@ const EXPLICIT_URL = /https?:\/\/[^\s<>"']+/i;
 
 /**
  * A bare domain the concept would treat as a link. The lookbehind stops a match
- * inside an email address or a longer hostname; the first lookahead rejects a
- * match that is only the prefix of a longer hostname (`foo.co.uk` must not
- * become `foo.co`), and the second allows a sentence-ending period. The path
- * group keeps the path, which is what the concept's `linear.app/careers/...`
- * example needs.
+ * inside an email address or a longer hostname. The registrable label must hold
+ * at least one letter, so a version string such as `2.0.dev` is not a link. The
+ * first lookahead rejects a match that is only the prefix of a longer hostname
+ * (`foo.co.uk` must not become `foo.co`), and the second allows a
+ * sentence-ending period. The port and path are kept, so `checkUrl` sees and
+ * rejects a non-443 port instead of the match silently dropping it.
  */
 const BARE_DOMAIN =
-	/(?<![\w@.-])((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|io|co|dev|app|ai|org))(?![\w-])(?!\.\w)(\/[^\s<>"']*)?/i;
+	/(?<![\w@.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*((?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.(?:com|io|co|dev|app|ai|org)(?::\d{1,5})?(?![\w-])(?!\.\w)(\/[^\s<>"']*)?/i;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -214,6 +215,12 @@ async function route(
 	origin: string | null,
 	allowed: string
 ): Promise<Response> {
+	const { pathname } = new URL(request.url);
+
+	if (pathname !== '/ask' && pathname !== '/ask/') {
+		return jsonResponse(404, { error: 'not-found' }, origin, allowed);
+	}
+
 	if (request.method === 'OPTIONS') {
 		return preflightResponse(origin, allowed);
 	}
@@ -318,7 +325,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
 			return jsonResponse(502, { error: 'model' }, origin, allowed);
 		}
 
-		console.error('ask: unexpected error');
+		console.error(
+			'ask: unexpected error',
+			error instanceof Error ? error.name : 'unknown'
+		);
 
 		return jsonResponse(500, { error: 'server' }, origin, allowed);
 	}
