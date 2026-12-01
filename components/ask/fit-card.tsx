@@ -35,6 +35,13 @@ const EVIDENCE_NONE = `${EVIDENCE} fit__ev--none text-subtle`;
 export function FitCard({ payload }: { payload: FitPayload }) {
 	return (
 		<div className="fit overflow-hidden rounded-surface border border-line-strong bg-card">
+			<p className="fit__tool flex items-center gap-2 border-b border-line px-[18px] py-2 text-[11px] text-subtle max-[861px]:px-4">
+				<span
+					aria-hidden="true"
+					className="size-[5px] shrink-0 rounded-[1px] bg-data"
+				/>
+				{payload.tool}
+			</p>
 			<div className="fit__head flex items-start justify-between gap-4 px-[18px] pt-4 pb-3.5 max-[861px]:flex-col max-[861px]:items-start max-[861px]:gap-2.5 max-[861px]:px-4">
 				<div className="fit__score flex items-baseline gap-2">
 					<span className="fit__num font-pixel text-[30px] leading-none tracking-normal text-data">

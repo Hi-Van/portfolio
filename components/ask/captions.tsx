@@ -24,7 +24,9 @@ export function Captions({
 		<div className="caps mt-[22px] flex w-full justify-center max-[861px]:mt-4">
 			<output
 				aria-live="polite"
-				className={`cap block max-h-[34vh] w-full max-w-[38ch] overflow-y-auto overscroll-contain text-cap text-copy transition-[font-size] duration-300 ease-out max-[861px]:max-h-none max-[861px]:overflow-visible ${
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: a long answer overflows this box on desktop; without a tab stop a keyboard reader cannot scroll it
+				tabIndex={0}
+				className={`cap block max-h-[34vh] focus-visible:shadow-[inset_0_0_0_2px_var(--data)] focus-visible:outline-none w-full max-w-[38ch] overflow-y-auto overscroll-contain text-cap text-copy transition-[font-size] duration-300 ease-out max-[861px]:max-h-none max-[861px]:overflow-visible ${
 					media
 						? 'text-[17px] leading-[1.55]'
 						: 'text-cap leading-[1.5] max-[861px]:text-[18px]'

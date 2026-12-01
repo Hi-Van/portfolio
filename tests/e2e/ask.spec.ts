@@ -60,7 +60,11 @@ const SPEECH_STUB = `
         if (!state.cancelled && u.onend) u.onend();
       }, 4 * at.length + 4));
     },
-    cancel() { state.cancelled = true; clear(); },
+    cancel() {
+      state.cancelled = true;
+      clear();
+      if (state.endOnCancel && state.current && state.current.onend) state.current.onend();
+    },
     getVoices() { return [{ name: 'Stub', lang: 'en-US', default: true }]; },
     addEventListener() {},
     removeEventListener() {},
@@ -69,6 +73,7 @@ const SPEECH_STUB = `
   window.SpeechSynthesisUtterance = function (text) { this.text = text; };
   window.__speech = {
     manual(value) { state.manual = value; },
+    endOnCancel(value) { state.endOnCancel = value; },
     spoken() { return state.spoken.slice(); },
     step(words) {
       const u = state.current;
@@ -88,6 +93,7 @@ const SPEECH_STUB = `
 
 type Voice = {
 	manual(value: boolean): void;
+	endOnCancel(value: boolean): void;
 	spoken(): string[];
 	step(words: number): number;
 	finish(): void;
@@ -203,8 +209,70 @@ function voice(page: Page) {
 		step: (words: number) =>
 			page.evaluate((count) => window.__speech.step(count), words),
 		finish: () => page.evaluate(() => window.__speech.finish()),
+		endOnCancel: (value: boolean) =>
+			page.evaluate((flag) => window.__speech.endOnCancel(flag), value),
 		spoken: () => page.evaluate(() => window.__speech.spoken()),
 	};
+}
+
+/** The RGB the orb paints, read from its most opaque pixel. */
+async function orbInk(page: Page): Promise<string> {
+	return page.evaluate(() => {
+		const canvas = document.querySelector(
+			'canvas.orb'
+		) as HTMLCanvasElement;
+		const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+		const data = context.getImageData(
+			0,
+			0,
+			canvas.width,
+			canvas.height
+		).data;
+
+		let best = 0;
+		let ink = 'none';
+
+		for (let index = 0; index < data.length; index += 4) {
+			if (data[index + 3] > best) {
+				best = data[index + 3];
+				ink = `rgb(${data[index]}, ${data[index + 1]}, ${data[index + 2]})`;
+			}
+		}
+
+		return ink;
+	});
+}
+
+/** The computed colour a design token resolves to. */
+async function token(page: Page, name: string): Promise<string> {
+	return page.evaluate((value) => {
+		const probe = document.createElement('span');
+		probe.style.color = `var(${value})`;
+		document.body.append(probe);
+		const colour = getComputedStyle(probe).color;
+		probe.remove();
+		return colour;
+	}, name);
+}
+
+/**
+ * Canvas pixels come back through premultiplied alpha, so Firefox can round a
+ * channel by one. Compare colours within a tolerance rather than by string.
+ */
+function expectSameColour(actual: string, expected: string, tolerance = 3) {
+	const parse = (value: string) => (value.match(/\d+/g) ?? []).map(Number);
+	const left = parse(actual);
+	const right = parse(expected);
+
+	expect(left, `${actual} is a colour`).toHaveLength(3);
+	expect(right, `${expected} is a colour`).toHaveLength(3);
+
+	left.forEach((channel, index) => {
+		expect(
+			Math.abs(channel - right[index]),
+			`${actual} matches ${expected}`
+		).toBeLessThanOrEqual(tolerance);
+	});
 }
 
 /** Every rendered match measures at least a 44px square. */
@@ -272,12 +340,11 @@ test.describe('route', () => {
 	}) => {
 		await openAsk(page);
 
-		const back = page.getByRole('link', { name: 'Ask' });
+		const back = page.getByRole('link', {
+			name: 'Ask, back to the site',
+		});
 		await expect(back).toBeVisible();
-		await expect(back).toHaveAttribute(
-			'title',
-			'Leave the agent and go back to the site'
-		);
+		await expect(back).toHaveText(/Ask/);
 
 		const fill = await back.evaluate(
 			(element) => getComputedStyle(element).backgroundColor
@@ -747,6 +814,21 @@ test.describe('accessibility', () => {
 		await expectNoSeriousViolations(page);
 	});
 
+	test('axe: clean on a long caption', async ({ page }) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, longAnswerFixture)
+		);
+
+		await openAsk(page);
+		await submitQuestion(page, 'Tell me everything');
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'idle',
+			{ timeout: 20_000 }
+		);
+		await expectNoSeriousViolations(page);
+	});
+
 	test('axe: clean after a fit answer', async ({ page }) => {
 		await openFit(page);
 		await expectNoSeriousViolations(page);
@@ -921,6 +1003,27 @@ test.describe('motion', () => {
 		const second = await read();
 
 		expect(second).toBe(first);
+	});
+
+	test('a dark OS ramp repaints the orb with no stored theme', async ({
+		page,
+	}) => {
+		await openAsk(page);
+
+		expect(
+			await page.locator('html').getAttribute('data-theme')
+		).toBeNull();
+		expect(await orbInk(page)).toBe(await token(page, '--ink'));
+
+		const light = await orbInk(page);
+
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await settleFrames(page);
+
+		const dark = await orbInk(page);
+
+		expect(dark).not.toBe(light);
+		expectSameColour(dark, await token(page, '--ink'));
 	});
 
 	test('a theme flip repaints the orb', async ({ page }) => {

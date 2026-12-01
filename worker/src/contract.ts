@@ -70,7 +70,7 @@ export const LIMITS = {
 	fitRows: 12,
 	rowChars: 160,
 	figures: 6,
-	figureValueChars: 24,
+	figureValueChars: 14,
 	figureLabelChars: 120,
 	noteChars: 400,
 	toolChars: 160,
@@ -341,7 +341,13 @@ function parseFigure(value: unknown): Figure | null {
 }
 
 function parseFigures(value: unknown): Figure[] | null {
-	if (!Array.isArray(value) || value.length > LIMITS.figures) {
+	// A card with no rows is a 556px empty box, so zero figures is a rejection,
+	// not a payload the panel can render.
+	if (
+		!Array.isArray(value) ||
+		value.length < 1 ||
+		value.length > LIMITS.figures
+	) {
 		return null;
 	}
 

@@ -252,7 +252,8 @@ the page gains a second scrollbar. The 320px fit grid, the phone order, and the 
 asserted in `ask.spec.ts`.
 
 **The orb is a canvas, so it knows nothing about tokens.** It re-reads `--ink` on a `data-theme`
-mutation and draws one static frame per state under `prefers-reduced-motion`. A theme path that skips
+mutation and on a `prefers-color-scheme` change, since the OS ramp arrives with no attribute at all, and
+draws one static frame per state under `prefers-reduced-motion`. A theme path that skips
 the attribute, or a state change with the animation loop stopped, leaves the canvas drawing the old
 colour or the old pattern. The ink is `--ink` at varying alpha: never `--data`, never `--assume`.
 
@@ -355,5 +356,6 @@ On 2026-12-01, `/ask/` was rebuilt as the prototype's voice stage and the chat s
 page is one orb, one status, one answer as captions, and one artifact in a panel; every prompt replaces
 the last, and there is no transcript. `worker/src/contract.ts` gained a fourth kind, `figures`, with the
 model schema and the adapter mapping behind it, and the prompt now caps the spoken answer at 90 words.
-`npm run check` passes with 49 Chromium tests for `/ask/`, 148 in the browser suite, and 233 worker tests.
+`npm run check` passes with 51 Chromium tests for `/ask/`, 150 in the browser suite, and 233 worker tests;
+the same 51 per engine pass on Firefox and WebKit.
 The orb, the caption reveal, and the status words are documented under Agent page in `DESIGN.md`.

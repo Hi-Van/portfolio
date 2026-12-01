@@ -69,6 +69,7 @@ export function Orb({ state }: { state: OrbState }) {
 
 		const ctx = context;
 		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 		const started = performance.now();
 
 		let ink = readInk();
@@ -213,14 +214,31 @@ export function Orb({ state }: { state: OrbState }) {
 		});
 
 		document.addEventListener('visibilitychange', onVisibility);
-		motion.addEventListener('change', onMotion);
+
+		// The OS ramp arrives through a media query with no `data-theme`
+		// attribute, so a mutation observer alone leaves the orb in the old ink.
+		if (typeof motion.addEventListener === 'function') {
+			motion.addEventListener('change', onMotion);
+		}
+
+		if (typeof scheme.addEventListener === 'function') {
+			scheme.addEventListener('change', onTheme);
+		}
 
 		return () => {
 			stop();
 			resize?.disconnect();
 			themeObserver.disconnect();
 			document.removeEventListener('visibilitychange', onVisibility);
-			motion.removeEventListener('change', onMotion);
+
+			if (typeof motion.removeEventListener === 'function') {
+				motion.removeEventListener('change', onMotion);
+			}
+
+			if (typeof scheme.removeEventListener === 'function') {
+				scheme.removeEventListener('change', onTheme);
+			}
+
 			redrawRef.current = null;
 		};
 	}, []);

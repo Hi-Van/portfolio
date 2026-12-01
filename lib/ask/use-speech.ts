@@ -12,9 +12,10 @@ export type SpeakHandlers = {
 
 const MAX_CHUNK_CHARS = 200;
 const FALLBACK_MS = 62;
+const REDUCED_MS = 40;
 const FASTEST_MS = 20;
 const BUDGET_MS = 11_000;
-const WATCHDOG_MS = 1_500;
+const WATCHDOG_MS = 2_500;
 
 function canSpeak(): boolean {
 	return (
@@ -43,7 +44,35 @@ function wordCount(text: string): number {
  * `speaking` and never open the panel.
  */
 function chunks(text: string): { text: string; start: number }[] {
-	const parts = text.match(/[^.!?]+[.!?]*\s*/g) ?? [text];
+	const sentences = text.match(/[^.!?]+[.!?]*\s*/g) ?? [text];
+	const parts: string[] = [];
+
+	// One unpunctuated sentence can still exceed the cap, so split it again on
+	// spaces before packing.
+	for (const sentence of sentences) {
+		if (sentence.length <= MAX_CHUNK_CHARS) {
+			parts.push(sentence);
+			continue;
+		}
+
+		let rest = sentence;
+
+		while (rest.length > MAX_CHUNK_CHARS) {
+			let cut = rest.lastIndexOf(' ', MAX_CHUNK_CHARS);
+
+			if (cut <= 0) {
+				cut = MAX_CHUNK_CHARS;
+			}
+
+			parts.push(rest.slice(0, cut + 1));
+			rest = rest.slice(cut + 1);
+		}
+
+		if (rest.length > 0) {
+			parts.push(rest);
+		}
+	}
+
 	const out: { text: string; start: number }[] = [];
 
 	let buffer = '';
@@ -108,6 +137,11 @@ export function useSpeech() {
 		const update = () => setSupported(hasVoice());
 
 		update();
+
+		if (typeof synth.addEventListener !== 'function') {
+			return;
+		}
+
 		synth.addEventListener('voiceschanged', update);
 
 		return () => synth.removeEventListener('voiceschanged', update);
@@ -184,8 +218,12 @@ export function useSpeech() {
 				return false;
 			}
 
+			const pace = window.matchMedia('(prefers-reduced-motion: reduce)')
+				.matches
+				? REDUCED_MS
+				: FALLBACK_MS;
 			const interval = Math.min(
-				FALLBACK_MS,
+				pace,
 				Math.max(FASTEST_MS, BUDGET_MS / total)
 			);
 
@@ -215,6 +253,9 @@ export function useSpeech() {
 
 					if (!current) return;
 
+					// Invalidate first: a cancelled utterance can still deliver
+					// `end`, and that must not count as a finished answer.
+					token.current += 1;
 					synth.cancel();
 					current.handlers.onSilent?.();
 					runTimer(
@@ -256,6 +297,29 @@ export function useSpeech() {
 					current.handlers.onWord(current.count);
 				};
 
+				utterance.onstart = () => {
+					if (mine !== token.current) return;
+					armWatchdog();
+				};
+
+				utterance.onerror = () => {
+					if (mine !== token.current) return;
+
+					const current = active.current;
+
+					if (!current) return;
+
+					token.current += 1;
+					synth.cancel();
+					current.handlers.onSilent?.();
+					runTimer(
+						current.count,
+						current.total,
+						current.interval,
+						current.handlers
+					);
+				};
+
 				utterance.onend = () => {
 					if (mine !== token.current || index !== last) return;
 
@@ -286,16 +350,23 @@ export function useSpeech() {
 		setMuted(next);
 
 		if (next) {
-			// The voice stops mid-sentence; the caption keeps going from here.
+			// The voice stops mid-sentence. Invalidate the utterance first: a
+			// cancelled one can still deliver `end`, and the page must not treat
+			// that as a finished answer. Then the caption continues from here and
+			// the status stops claiming to speak.
 			const current = active.current;
 
+			token.current += 1;
+
+			if (canSpeak()) {
+				window.speechSynthesis.cancel();
+			}
+
 			if (!current) {
-				if (canSpeak()) window.speechSynthesis.cancel();
 				return;
 			}
 
-			if (canSpeak()) window.speechSynthesis.cancel();
-
+			current.handlers.onSilent?.();
 			runTimer(
 				current.count,
 				current.total,

@@ -182,14 +182,11 @@ export function SiteHeader() {
 					<a
 						href={onAsk ? '/' : SITE.askHref}
 						onClick={onNavLinkClick}
-						/* On the agent page the visible text is the name: an
-						   aria-label that did not contain "Ask" would break the
-						   label-in-name rule. The title explains the hop. */
-						aria-label={onAsk ? undefined : 'Ask my agent'}
-						title={
-							onAsk
-								? 'Leave the agent and go back to the site'
-								: undefined
+						/* On the agent page the label keeps "Ask", so the name
+						   still contains the visible text, and the tail says where
+						   the link goes. */
+						aria-label={
+							onAsk ? 'Ask, back to the site' : 'Ask my agent'
 						}
 						className={cn(
 							buttonVariants({ variant: 'ghost', size: 'nav' }),
@@ -260,12 +257,9 @@ export function SiteHeader() {
 									href={onAsk ? '/' : SITE.askHref}
 									onClick={onNavLinkClick}
 									aria-label={
-										onAsk ? undefined : 'Ask my agent'
-									}
-									title={
 										onAsk
-											? 'Leave the agent and go back to the site'
-											: undefined
+											? 'Ask, back to the site'
+											: 'Ask my agent'
 									}
 									className={cn(
 										'flex h-11 items-center gap-2 rounded-secondary px-3.5 text-nav font-medium text-copy transition-colors duration-150 ease-out hover:bg-tint hover:text-ink [&_svg]:size-4',
@@ -279,11 +273,7 @@ export function SiteHeader() {
 										aria-hidden="true"
 										focusable="false"
 									/>
-									<span>
-										{onAsk
-											? 'Back to the site'
-											: 'Ask my agent'}
-									</span>
+									<span>Ask</span>
 								</a>
 								<ThemeSwitch theme={theme} onToggle={toggle} />
 							</nav>

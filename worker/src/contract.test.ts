@@ -422,10 +422,6 @@ describe('parseAnswerPayload: figures', () => {
 		});
 	});
 
-	it('accepts an empty figures list', () => {
-		expect(accepted({ ...figures, figures: [] }).kind).toBe('figures');
-	});
-
 	const rejected: [string, unknown][] = [
 		[
 			'too many figures',
@@ -456,6 +452,7 @@ describe('parseAnswerPayload: figures', () => {
 				figures: [{ value: '1', label: 'x', href: '/#work' }],
 			},
 		],
+		['an empty figures list', { ...figures, figures: [] }],
 		['a missing note', { ...figures, note: '' }],
 		['a missing figures array', { ...figures, figures: undefined }],
 		['an unknown key', { ...figures, paragraphs: [] }],

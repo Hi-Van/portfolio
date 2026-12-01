@@ -294,7 +294,9 @@ Chromium has no voices, so the tests assert the muted/`responding` path and the 
   There is no skip affordance — the answer is short by contract instead.
 - **A failure** puts its message in the caption, removes the panel, returns the starters, and sets the
   status to `idle` with `ask again`. The dock is never left busy.
-- **On a phone** the caption drops its own scroll box, so the stage stays the only scroller.
+- **On a phone** the caption drops its own scroll box, so the stage stays the only scroller. On desktop
+  the caption takes a tab stop, because a long answer overflows it and a keyboard reader has to reach
+  the rest.
 - **A new question always wins.** It aborts the in-flight request and cancels speech, at any phase.
 - **Muting mid-answer** continues the reveal on the timer from the current word. Unmuting does not
   resume; the next answer uses the new setting.
@@ -303,8 +305,9 @@ Chromium has no voices, so the tests assert the muted/`responding` path and the 
   deliberate deviation: the payload carries them, and hiding them wastes the model's work.
 - **The Worker changes more than one rule:** the schema gains `figures`, and the adapter maps it.
 - **History is the whole session**, capped at six turns, with the caption text as the assistant content.
-- **The orb observes `data-theme`** with a `MutationObserver`, not `useTheme`, because a separate hook
-  instance does not re-render when the header toggles the attribute.
+- **The orb observes the theme itself**, with a `MutationObserver` on `data-theme` and a listener on
+  `prefers-color-scheme`. A separate `useTheme` instance does not re-render when the header toggles the
+  attribute, and the OS ramp arrives with no attribute at all.
 - **A plain answer shows its sources** under the caption, so the page's claim holds without an artifact.
 
 ## Size
