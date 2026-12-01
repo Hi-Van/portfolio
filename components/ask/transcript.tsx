@@ -1,44 +1,20 @@
 'use client';
 
+import { ArrowRight } from 'pixelarticons/react';
+import { Fragment } from 'react';
 import type { Turn } from '@/lib/ask/use-ask';
-import type { AnswerPayload } from '@/worker/src/contract';
+import type { AnswerPayload, Source } from '@/worker/src/contract';
+import { FitCard } from './fit-card';
+import { Message, Meta } from './message';
 
 type TranscriptProps = {
 	turns: Turn[];
+	onAsk(question: string): void;
 	onRetry(question: string): void;
 };
 
-export function Meta({ who, time }: { who: 'bot' | 'you'; time?: string }) {
-	const bot = who === 'bot';
-
-	return (
-		<div className="msg__meta mb-1 flex items-center gap-2">
-			<span
-				aria-hidden="true"
-				className={
-					bot
-						? 'av av--bot grid size-[26px] shrink-0 place-items-center rounded-[4px] border border-line-strong bg-card pb-0.5 font-pixel text-[18px] leading-none text-data'
-						: 'av av--you grid size-[26px] shrink-0 place-items-center rounded-[4px] border border-line-strong bg-card text-[12px] font-semibold text-subtle'
-				}
-			>
-				{bot ? 'V' : 'Y'}
-			</span>
-			<span className="msg__name text-[13px] font-semibold text-ink">
-				{bot ? "Van's agent" : 'you'}
-			</span>
-			{bot ? (
-				<span className="msg__tag rounded-[4px] border border-line-strong px-[5px] py-px text-[9.5px] font-semibold tracking-[0.08em] text-subtle uppercase leading-[1.4]">
-					bot
-				</span>
-			) : null}
-			{time ? (
-				<span className="msg__time text-[11px] text-subtle tabular-nums">
-					{time}
-				</span>
-			) : null}
-		</div>
-	);
-}
+const DECORATION =
+	'[text-decoration-color:color-mix(in_srgb,var(--data)_35%,transparent)]';
 
 function Paragraphs({ lines }: { lines: string[] }) {
 	return (
@@ -55,28 +31,110 @@ function Paragraphs({ lines }: { lines: string[] }) {
 	);
 }
 
-function PayloadBody({ payload }: { payload: AnswerPayload }) {
+function ToolLine({ text }: { text: string }) {
+	return (
+		<p className="tool mt-0.5 mb-3 flex items-center gap-2 text-[11.5px] text-subtle">
+			<span
+				aria-hidden="true"
+				className="tool__mark size-[5px] shrink-0 rounded-[1px] bg-data"
+			/>
+			{text}
+		</p>
+	);
+}
+
+function Sources({ sources }: { sources: Source[] }) {
+	if (sources.length === 0) {
+		return null;
+	}
+
+	return (
+		<div className="src mt-0.5 flex flex-wrap items-baseline gap-2">
+			<span className="src__label text-[9.5px] font-semibold tracking-[0.1em] text-subtle uppercase">
+				sources
+			</span>
+			<span className="src__list inline">
+				{sources.map((source, index) => (
+					<Fragment key={`${index}-${source.href}`}>
+						{index > 0 ? ', ' : null}
+						<a
+							href={source.href}
+							className={`text-[11.5px] text-data underline underline-offset-2 ${DECORATION}`}
+						>
+							{source.label}
+						</a>
+					</Fragment>
+				))}
+			</span>
+		</div>
+	);
+}
+
+function FollowUps({
+	items,
+	onAsk,
+}: {
+	items: string[];
+	onAsk(question: string): void;
+}) {
+	if (items.length === 0) {
+		return null;
+	}
+
+	return (
+		<ul className="follow mt-3.5 list-none border-t border-b border-line p-0">
+			{items.map((question, index) => (
+				<li
+					key={`${index}-${question.slice(0, 12)}`}
+					className="border-b border-line last:border-b-0"
+				>
+					<button
+						type="button"
+						onClick={() => onAsk(question)}
+						className="flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 py-0 text-left text-[13.5px] text-subtle transition-colors duration-150 ease-out hover:bg-tint hover:text-ink focus-visible:bg-tint focus-visible:text-ink"
+					>
+						<ArrowRight
+							width={13}
+							height={13}
+							aria-hidden="true"
+							focusable="false"
+							className="shrink-0 text-data"
+						/>
+						{question}
+					</button>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function PayloadBody({
+	payload,
+	onAsk,
+}: {
+	payload: AnswerPayload;
+	onAsk(question: string): void;
+}) {
 	if (payload.kind === 'fit') {
 		return (
 			<>
+				<ToolLine text={payload.tool} />
 				<Paragraphs lines={payload.intro} />
-				<p className="mb-2.5 max-w-[620px]">
-					{payload.role} at {payload.org}: {payload.score} of{' '}
-					{payload.total} met
-				</p>
-				<ul className="mb-2.5 max-w-[620px] list-disc pl-5">
-					{payload.rows.map((row, index) => (
-						<li key={`${index}-${row.requirement.slice(0, 12)}`}>
-							{row.requirement}
-						</li>
-					))}
-				</ul>
+				<FitCard payload={payload} />
 				<Paragraphs lines={payload.closing} />
+				<Sources sources={payload.sources} />
+				<FollowUps items={payload.followUps} onAsk={onAsk} />
 			</>
 		);
 	}
 
-	return <Paragraphs lines={payload.paragraphs} />;
+	return (
+		<>
+			<Paragraphs lines={payload.paragraphs} />
+			<Sources sources={payload.sources} />
+			<FollowUps items={payload.followUps} onAsk={onAsk} />
+		</>
+	);
 }
 
 function TypingRow() {
@@ -97,7 +155,7 @@ function TypingRow() {
 	);
 }
 
-export function Transcript({ turns, onRetry }: TranscriptProps) {
+export function Transcript({ turns, onAsk, onRetry }: TranscriptProps) {
 	return (
 		<>
 			{turns.map((turn) => {
@@ -107,48 +165,35 @@ export function Transcript({ turns, onRetry }: TranscriptProps) {
 
 				if (turn.role === 'error') {
 					return (
-						<article key={turn.id} className="msg msg--bot py-2.5">
-							<Meta who="bot" time={turn.time} />
-							<div className="msg__body text-chat text-copy">
-								<p className="mb-2.5 max-w-[620px] last:mb-0">
-									{turn.text}
-								</p>
-								<button
-									type="button"
-									onClick={() => onRetry(turn.retry)}
-									className="inline-flex min-h-11 items-center rounded-control px-2 text-[13.5px] text-subtle transition-colors duration-150 ease-out hover:bg-tint hover:text-ink"
-								>
-									Try again
-								</button>
-							</div>
-						</article>
+						<Message key={turn.id} who="bot" time={turn.time}>
+							<p className="mb-2.5 max-w-[620px] last:mb-0">
+								{turn.text}
+							</p>
+							<button
+								type="button"
+								onClick={() => onRetry(turn.retry)}
+								className="inline-flex min-h-11 items-center rounded-control px-2 text-[13.5px] text-subtle transition-colors duration-150 ease-out hover:bg-tint hover:text-ink"
+							>
+								Try again
+							</button>
+						</Message>
 					);
 				}
 
 				const bot = turn.role === 'bot';
 
 				return (
-					<article
+					<Message
 						key={turn.id}
-						className={
-							bot ? 'msg msg--bot py-2.5' : 'msg msg--you py-2.5'
-						}
+						who={bot ? 'bot' : 'you'}
+						time={turn.time}
 					>
-						<Meta who={bot ? 'bot' : 'you'} time={turn.time} />
-						<div
-							className={
-								bot
-									? 'msg__body text-chat text-copy'
-									: 'msg__body text-chat text-ink'
-							}
-						>
-							{bot ? (
-								<PayloadBody payload={turn.payload} />
-							) : (
-								<Paragraphs lines={[turn.text]} />
-							)}
-						</div>
-					</article>
+						{bot ? (
+							<PayloadBody payload={turn.payload} onAsk={onAsk} />
+						) : (
+							<Paragraphs lines={[turn.text]} />
+						)}
+					</Message>
 				);
 			})}
 		</>

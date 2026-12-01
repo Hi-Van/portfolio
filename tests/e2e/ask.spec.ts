@@ -1,7 +1,10 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
 import {
 	ANSWER_TEXT,
+	type AskFixture,
 	answerFixture,
+	boldFitFixture,
+	fitFixture,
 	longAnswerFixture,
 	wideAnswerFixture,
 	xssFixture,
@@ -64,6 +67,39 @@ async function submitQuestion(page: Page, question: string) {
 	const input = page.getByLabel('Ask a question');
 	await input.fill(question);
 	await input.press('Enter');
+}
+
+/** Open the page, send one question, and wait for the fit card to land. */
+async function openFit(page: Page, fixture: AskFixture = fitFixture) {
+	const calls = await interceptAsk(page, (route) =>
+		respondWith(route, 200, fixture)
+	);
+
+	await openAsk(page);
+	await submitQuestion(page, 'Does this posting fit?');
+	await expect(page.locator('.fit')).toBeVisible();
+
+	return calls;
+}
+
+/** The computed colour a design token resolves to, read via a throwaway node. */
+async function tokenColour(page: Page, token: string): Promise<string> {
+	return page.evaluate((name) => {
+		const probe = document.createElement('span');
+		probe.style.color = `var(${name})`;
+		document.body.append(probe);
+		const value = getComputedStyle(probe).color;
+		probe.remove();
+		return value;
+	}, token);
+}
+
+/** The computed `color` of the first element matching a selector. */
+async function colourOf(page: Page, selector: string): Promise<string> {
+	return page
+		.locator(selector)
+		.first()
+		.evaluate((element) => getComputedStyle(element).color);
 }
 
 test.describe('route', () => {
@@ -461,5 +497,197 @@ test.describe('client', () => {
 		await expect(log.locator('[data-typing]')).toHaveCount(0);
 
 		expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
+	});
+});
+
+test.describe('message detail', () => {
+	test('the fit card shows the score, the role, and the org', async ({
+		page,
+	}) => {
+		await openFit(page);
+
+		const score = page.locator('.fit__num');
+		await expect(score).toHaveText('7');
+		await expect(score).toHaveCSS('font-size', '40px');
+		await expect(page.locator('.fit__of')).toHaveText(
+			'of 9 requirements met outright'
+		);
+		await expect(
+			page.getByText('Senior Software Engineer, Platform')
+		).toBeVisible();
+		await expect(page.getByText('Linear · remote, US')).toBeVisible();
+
+		const family = await score.evaluate((element) => {
+			const first = (value: string) =>
+				(value.split(',')[0] ?? '').trim().replace(/^['"]|['"]$/g, '');
+
+			return {
+				actual: first(getComputedStyle(element).fontFamily),
+				expected: first(
+					getComputedStyle(document.documentElement).getPropertyValue(
+						'--font-geist-pixel'
+					)
+				),
+			};
+		});
+
+		expect(family.expected).not.toBe('');
+		expect(family.actual).toBe(family.expected);
+	});
+
+	test('nine rows carry the three status labels and their colours', async ({
+		page,
+	}) => {
+		await openFit(page);
+
+		await expect(page.locator('.fit__row')).toHaveCount(9);
+		await expect(page.locator('.fit__tag--met')).toHaveCount(7);
+		await expect(page.locator('.fit__tag--part')).toHaveCount(1);
+		await expect(page.locator('.fit__tag--gap')).toHaveCount(1);
+
+		await expect(page.locator('.fit__tag--met').first()).toHaveText('met');
+		await expect(page.locator('.fit__tag--part')).toHaveText('partial');
+		await expect(page.locator('.fit__tag--gap')).toHaveText('not stated');
+
+		const square = await page
+			.locator('.fit__tag--met')
+			.first()
+			.evaluate((element) => getComputedStyle(element, '::before').width);
+		expect(square).toBe('5px');
+
+		expect(await colourOf(page, '.fit__tag--met')).toBe(
+			await tokenColour(page, '--data')
+		);
+		expect(await colourOf(page, '.fit__tag--part')).toBe(
+			await tokenColour(page, '--ink')
+		);
+		expect(await colourOf(page, '.fit__tag--gap')).toBe(
+			await tokenColour(page, '--assume')
+		);
+	});
+
+	test('a gap row has no link, and a met row links to the work section', async ({
+		page,
+	}) => {
+		await openFit(page);
+
+		const gap = page
+			.locator('.fit__row')
+			.filter({ has: page.locator('.fit__tag--gap') });
+
+		await expect(gap).toHaveCount(1);
+		await expect(gap.locator('a')).toHaveCount(0);
+		await expect(gap.getByText('nothing on the site')).toBeVisible();
+
+		const met = page
+			.locator('.fit__row')
+			.filter({ has: page.locator('.fit__tag--met') })
+			.first();
+
+		await expect(met.locator('a')).toHaveAttribute('href', '/#work');
+	});
+
+	test('the foot carries the assumed fragment in the assume colour', async ({
+		page,
+	}) => {
+		await openFit(page);
+
+		const foot = page.locator('.fit__foot');
+		await expect(foot).toContainText('the level from their 5+ years line');
+
+		const assumed = foot.locator('span').filter({ hasText: 'Assumed' });
+		await expect(assumed).toHaveText('Assumed');
+		expect(await colourOf(page, '.fit__foot span')).toBe(
+			await tokenColour(page, '--assume')
+		);
+	});
+
+	test('sources are a label and comma-separated links', async ({ page }) => {
+		await openFit(page);
+
+		await expect(page.locator('.src__label')).toHaveText('sources');
+
+		const list = page.locator('.src__list');
+		await expect(list.locator('a')).toHaveCount(3);
+		await expect(list).toHaveText(
+			'work · atlassian, work · walmart, stack · backend'
+		);
+		await expect(list.locator('a').first()).toHaveAttribute(
+			'href',
+			'/#work'
+		);
+	});
+
+	test('follow-ups are 44px buttons with an arrow that ask the question', async ({
+		page,
+	}) => {
+		const calls = await openFit(page);
+		const buttons = page.locator('.follow button');
+
+		await expect(buttons).toHaveCount(2);
+
+		for (const button of await buttons.all()) {
+			const box = await button.boundingBox();
+			expect(box).not.toBeNull();
+			expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+			await expect(button.locator('svg')).toHaveCount(1);
+		}
+
+		await page
+			.getByRole('button', { name: 'Show me the retention numbers.' })
+			.click();
+
+		await expect.poll(() => calls.length).toBe(2);
+		expect((calls[1].body as { question: string }).question).toBe(
+			'Show me the retention numbers.'
+		);
+	});
+
+	test('markup in the role or a requirement stays text', async ({ page }) => {
+		await openFit(page, boldFitFixture);
+
+		await expect(page.locator('.fit b')).toHaveCount(0);
+		await expect(page.getByText('<b>bold</b> not markup')).toBeVisible();
+		await expect(page.getByText('types <b>bold</b> as text')).toBeVisible();
+	});
+
+	test('the card keeps an 84px status column on a phone and no 320 overflow', async ({
+		page,
+	}) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, fitFixture)
+		);
+
+		await openAsk(page, 390);
+		await submitQuestion(page, 'Does this posting fit?');
+		await expect(page.locator('.fit')).toBeVisible();
+
+		const columns = await page
+			.locator('.fit__row')
+			.first()
+			.evaluate((row) => getComputedStyle(row).gridTemplateColumns);
+
+		expect(columns.split(' ')).toHaveLength(2);
+		expect(columns.startsWith('84px')).toBe(true);
+
+		await page.setViewportSize({ width: 320, height: 900 });
+		await settleFrames(page);
+
+		const overflow = await page.evaluate(() => ({
+			scroll: document.documentElement.scrollWidth,
+			client: document.documentElement.clientWidth,
+		}));
+
+		expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
+	});
+
+	test('the body prose caps at 620px', async ({ page }) => {
+		await openFit(page);
+
+		for (const text of ['I read the posting', 'fair reason to pass']) {
+			await expect(
+				page.locator('.msg__body p').filter({ hasText: text })
+			).toHaveCSS('max-width', '620px');
+		}
 	});
 });

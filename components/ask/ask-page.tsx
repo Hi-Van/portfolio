@@ -2,7 +2,8 @@
 
 import { useAsk } from '@/lib/ask/use-ask';
 import { Composer } from './composer';
-import { Meta, Transcript } from './transcript';
+import { Message } from './message';
+import { Transcript } from './transcript';
 
 function ChannelHeader() {
 	return (
@@ -36,20 +37,17 @@ function ChannelHeader() {
 
 function Intro() {
 	return (
-		<article className="msg msg--bot py-2.5">
-			<Meta who="bot" />
-			<div className="msg__body text-chat text-copy">
-				<p className="mb-2.5 max-w-[620px] last:mb-0">
-					Ask me about the roles, the numbers, or the stack. I answer
-					from this site and nothing else, so if something is not
-					written down here, I will say so.
-				</p>
-				<p className="mb-2.5 max-w-[620px] last:mb-0">
-					You can also paste a job posting and I will mark it against
-					the site, line by line.
-				</p>
-			</div>
-		</article>
+		<Message who="bot">
+			<p className="mb-2.5 max-w-[620px] last:mb-0">
+				Ask me about the roles, the numbers, or the stack. I answer from
+				this site and nothing else, so if something is not written down
+				here, I will say so.
+			</p>
+			<p className="mb-2.5 max-w-[620px] last:mb-0">
+				You can also paste a job posting and I will mark it against the
+				site, line by line.
+			</p>
+		</Message>
 	);
 }
 
@@ -71,7 +69,7 @@ export function AskPage() {
 			>
 				<div className="log__in mx-auto flex w-full max-w-[var(--chat)] flex-col px-[var(--chat-pad)] pt-[22px] pb-2">
 					<Intro />
-					<Transcript turns={turns} onRetry={retry} />
+					<Transcript turns={turns} onAsk={ask} onRetry={retry} />
 				</div>
 			</div>
 
