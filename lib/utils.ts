@@ -18,6 +18,7 @@ const cn = createCn({
 						'nav',
 						'small',
 						'micro',
+						'chat',
 					],
 				},
 			],

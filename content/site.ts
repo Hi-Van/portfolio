@@ -12,6 +12,7 @@ export const SITE = {
 	],
 	email: EMAIL,
 	location: 'New York',
+	askHref: '/ask/',
 	nav: [
 		{ label: 'About', href: '#about' },
 		{ label: 'Stack', href: '#stack' },

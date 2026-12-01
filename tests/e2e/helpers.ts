@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 /** The static export served by Playwright's webServer. */
@@ -57,6 +58,58 @@ export async function waitForHeroEntrance(page: Page): Promise<void> {
 	for (const selector of ['.eyebrow', '.hero__deck', '.hero__actions']) {
 		await expect(page.locator(selector)).toHaveCSS('opacity', '1');
 	}
+}
+
+export const AXE_TAGS = [
+	'wcag2a',
+	'wcag2aa',
+	'wcag21a',
+	'wcag21aa',
+	'wcag22aa',
+];
+
+// @axe-core/playwright 4.14 pulls its own playwright-core copy for types while
+// the runner is pinned to 1.64. The runtime object is the same page; only the
+// nominal type differs, so bridge it once here.
+type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
+
+/**
+ * Fail on the violations that make the page unusable, not on polish. Only the
+ * landing page runs the hero entrance, so the wait is opt-in and `/ask/` audits
+ * with nothing to wait for.
+ */
+export async function expectNoSeriousViolations(
+	page: Page,
+	options: { hero?: boolean } = {}
+): Promise<void> {
+	if (options.hero) {
+		await waitForHeroEntrance(page);
+	}
+
+	const results = await new AxeBuilder({
+		page: page as unknown as AxePage,
+	})
+		.withTags(AXE_TAGS)
+		// Base UI's popover renders an empty focus sentinel with tabindex="0" and
+		// aria-hidden="true" so a screen reader's virtual cursor can be caught.
+		// It is library plumbing, not page content, and axe's known false positive
+		// on focus guards would otherwise mask the menu's real audit.
+		.exclude('[data-base-ui-focus-guard]')
+		.analyze();
+	const blocking = results.violations.filter(
+		(violation) =>
+			violation.impact === 'serious' || violation.impact === 'critical'
+	);
+	const report = blocking
+		.map(
+			(violation) =>
+				`${violation.id} [${violation.impact}] ${violation.help}\n${violation.nodes
+					.map((node) => `  ${node.target.join(' ')}`)
+					.join('\n')}`
+		)
+		.join('\n\n');
+
+	expect(blocking, report).toEqual([]);
 }
 
 /**

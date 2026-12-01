@@ -70,10 +70,34 @@
 	--radius-chip: var(--r-chip);
 	--radius-island: var(--r-island);
 	--radius-secondary: var(--r-secondary);
+	--radius-surface: var(--r-surface);
+
+	--text-chat: var(--t-chat);
+	--text-chat--line-height: var(--chat-leading);
 
 	--spacing-pad: var(--pad);
 	--spacing-section: var(--section);
 	--ease-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* The typing dots: the concept's 1s opacity pulse from 0.25 to 1. Registered as
+   an animation token so `animate-ask-pulse` exists as a utility, and the
+   keyframes ship only when the utility is used. Each dot offsets the same
+   animation with `motion-safe:[animation-delay:…]`, which Tailwind emits after
+   the shorthand, so the stagger survives the shorthand's reset. */
+@theme {
+	--animate-ask-pulse: ask-pulse 1s ease-in-out infinite;
+
+	@keyframes ask-pulse {
+		0%,
+		100% {
+			opacity: 0.25;
+		}
+
+		50% {
+			opacity: 1;
+		}
+	}
 }
 
 :root {
@@ -106,10 +130,18 @@
 	--pad: 32px;
 	--section: 124px;
 
+	--chat: 860px;
+	--chat-pad: 24px;
+	--compose: 680px;
+	--chat-leading: 1.62;
+	--bar-top: 16px;
+	--bar-h: 62px;
+
 	--r-secondary: 6px;
 	--r-control: 8px;
 	--r-chip: 7px;
 	--r-island: 10px;
+	--r-surface: 14px;
 
 	--t-display: 68px;
 	--t-h2: 34px;
@@ -118,6 +150,7 @@
 	--t-body: 17px;
 	--t-small: 13px;
 	--t-micro: 11px;
+	--t-chat: 16.5px;
 
 	color-scheme: light;
 }
@@ -195,16 +228,33 @@
 	}
 }
 
+@media (max-width: 861px) {
+	:root {
+		--bar-h: 56px;
+	}
+}
+
 @media (max-width: 520px) {
 	:root {
 		--t-display: 38px;
 		--t-num: 30px;
+		--chat-pad: 18px;
+		--t-chat: 16px;
 	}
 }
 
 @layer base {
 	html {
 		-webkit-text-size-adjust: 100%;
+	}
+
+	/* The ask page never scrolls the document; the transcript is the scroller.
+	   Both elements clip, or the html element reports the log's height and the
+	   page gains a second scrollbar. */
+	html:has(.ask),
+	body:has(.ask) {
+		height: 100%;
+		overflow: hidden;
 	}
 
 	body {

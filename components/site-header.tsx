@@ -1,6 +1,7 @@
 'use client';
 
-import { Close, Menu } from 'pixelarticons/react';
+import { usePathname } from 'next/navigation';
+import { ArrowLeft, Close, Menu, Robot } from 'pixelarticons/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PIXEL_ICON_PROPS } from '@/components/icons';
 import { IconSwap } from '@/components/icons/icon-swap';
@@ -10,6 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { useTheme } from '@/components/use-theme';
 import { SITE } from '@/content/site';
+import { cn } from '@/lib/utils';
 
 // The prototype captures its scroll baseline when the script runs, before the
 // reader has moved the page. This module is evaluated before `load`, so it is
@@ -37,6 +39,8 @@ function BrandName() {
 }
 
 export function SiteHeader() {
+	const pathname = usePathname();
+	const onAsk = pathname.startsWith('/ask');
 	const { theme, toggle } = useTheme();
 	const [open, setOpen] = useState(false);
 
@@ -144,11 +148,12 @@ export function SiteHeader() {
 		<header
 			ref={headerRef}
 			id="site-header"
-			className="top group/top pointer-events-none fixed right-0 left-0 z-[60] flex justify-center px-4 top-4 [--hidden-y:-120%] max-[861px]:top-auto max-[861px]:bottom-[calc(10px_+_env(safe-area-inset-bottom))] max-[861px]:[--hidden-y:120%] [transition:transform_280ms_cubic-bezier(0.23,1,0.32,1),opacity_200ms_ease-out] data-[hidden]:[transform:translateY(var(--hidden-y))] data-[hidden]:opacity-0 max-[861px]:px-3 max-[861px]:z-40 print:hidden"
+			data-ask={onAsk ? '' : undefined}
+			className="top group/top pointer-events-none fixed right-0 left-0 z-[60] flex justify-center px-4 top-4 [--hidden-y:-120%] max-[861px]:top-auto max-[861px]:bottom-[calc(10px_+_env(safe-area-inset-bottom))] max-[861px]:[--hidden-y:120%] data-[ask]:max-[861px]:top-4 data-[ask]:max-[861px]:bottom-auto data-[ask]:max-[861px]:[--hidden-y:-120%] [transition:transform_280ms_cubic-bezier(0.23,1,0.32,1),opacity_200ms_ease-out] data-[hidden]:[transform:translateY(var(--hidden-y))] data-[hidden]:opacity-0 max-[861px]:px-3 max-[861px]:z-40 print:hidden"
 		>
 			<div className="bar pointer-events-auto relative flex h-[60px] min-w-[640px] max-w-[calc(100vw-32px)] items-center justify-between gap-0 rounded-island border border-[color-mix(in_srgb,var(--ink)_14%,transparent)] bg-[var(--island-fill)] px-[7px] pl-[22px] shadow-[var(--island-shadow)] backdrop-blur-[8px] transition-[box-shadow,background-color] duration-200 ease-out group-data-[scrolled]/top:shadow-[var(--island-shadow-scrolled)] max-[861px]:h-14 max-[861px]:w-full max-[861px]:min-w-0 max-[861px]:px-3 max-[861px]:pl-4 dark:border-[color-mix(in_srgb,var(--ink)_18%,transparent)]">
 				<a
-					href="#top"
+					href={onAsk ? '/' : '#top'}
 					className="brand inline-flex h-11 items-center gap-3 text-[15px] font-medium tracking-[-0.01em] text-ink max-[381px]:gap-2"
 				>
 					<span className="inline-flex size-6 shrink-0 items-center justify-center [&>svg]:size-6">
@@ -164,7 +169,7 @@ export function SiteHeader() {
 					{SITE.nav.map((item) => (
 						<a
 							key={item.href}
-							href={item.href}
+							href={onAsk ? `/${item.href}` : item.href}
 							onClick={onNavLinkClick}
 							className={buttonVariants({
 								variant: 'ghost',
@@ -174,6 +179,32 @@ export function SiteHeader() {
 							{item.label}
 						</a>
 					))}
+					<a
+						href={onAsk ? '/' : SITE.askHref}
+						onClick={onNavLinkClick}
+						aria-label={onAsk ? 'Back to the site' : 'Ask my agent'}
+						className={cn(
+							buttonVariants({ variant: 'ghost', size: 'nav' }),
+							'gap-2 [&_svg]:size-4'
+						)}
+					>
+						{onAsk ? (
+							<ArrowLeft
+								width={16}
+								height={16}
+								aria-hidden="true"
+								focusable="false"
+							/>
+						) : (
+							<Robot
+								width={16}
+								height={16}
+								aria-hidden="true"
+								focusable="false"
+							/>
+						)}
+						<span>{onAsk ? 'Site' : 'Ask'}</span>
+					</a>
 				</nav>
 
 				<div className="top__actions flex items-center gap-2">
@@ -212,13 +243,46 @@ export function SiteHeader() {
 								{SITE.nav.map((item) => (
 									<a
 										key={item.href}
-										href={item.href}
+										href={
+											onAsk ? `/${item.href}` : item.href
+										}
 										onClick={onNavLinkClick}
 										className="flex h-11 items-center rounded-secondary px-3.5 text-nav font-medium text-copy transition-colors duration-150 ease-out hover:bg-tint hover:text-ink"
 									>
 										{item.label}
 									</a>
 								))}
+								<a
+									href={onAsk ? '/' : SITE.askHref}
+									onClick={onNavLinkClick}
+									aria-label={
+										onAsk
+											? 'Back to the site'
+											: 'Ask my agent'
+									}
+									className="flex h-11 items-center gap-2 rounded-secondary px-3.5 text-nav font-medium text-copy transition-colors duration-150 ease-out hover:bg-tint hover:text-ink [&_svg]:size-4"
+								>
+									{onAsk ? (
+										<ArrowLeft
+											width={16}
+											height={16}
+											aria-hidden="true"
+											focusable="false"
+										/>
+									) : (
+										<Robot
+											width={16}
+											height={16}
+											aria-hidden="true"
+											focusable="false"
+										/>
+									)}
+									<span>
+										{onAsk
+											? 'Back to the site'
+											: 'Ask my agent'}
+									</span>
+								</a>
 								<ThemeSwitch theme={theme} onToggle={toggle} />
 							</nav>
 						</DrawerContent>

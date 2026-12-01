@@ -68,3 +68,37 @@ test('network: the built document names no font host', () => {
 	expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
 	expect(html).not.toMatch(/https?:\/\/[^"']*\.woff2/);
 });
+
+test('network: the built ask document names no font host', () => {
+	const html = readFileSync(
+		join(process.cwd(), 'out', 'ask', 'index.html'),
+		'utf8'
+	);
+
+	expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+	expect(html).not.toMatch(/https?:\/\/[^"']*\.woff2/);
+});
+
+test('network: a cold load of /ask/ calls no endpoint', async ({ page }) => {
+	const calls: string[] = [];
+
+	page.on('request', (request) => {
+		if (!request.url().startsWith('http')) {
+			return;
+		}
+
+		const url = new URL(request.url());
+
+		if (url.pathname.endsWith('/ask')) {
+			calls.push(`${request.method()} ${url.href}`);
+		}
+	});
+
+	await page.goto('/ask/', { waitUntil: 'load' });
+	await page.evaluate(() => document.fonts.ready);
+
+	expect(
+		calls,
+		`requests to the ask endpoint on a cold load:\n${calls.join('\n')}`
+	).toEqual([]);
+});
