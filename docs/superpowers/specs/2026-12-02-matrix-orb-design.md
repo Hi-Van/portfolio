@@ -72,5 +72,7 @@ handles `prefers-reduced-motion` itself by drawing one frame per state.
 
 `npm run check` (lint, build, both typechecks, 233 worker tests, tokens, artifacts, Chromium), then
 Firefox and WebKit over `ask.spec.ts`. Assertions that read `.meter` or the 5px square are removed;
-the rest keep their selectors. A new test pins that muting mid-answer shows `responding · sound off`
-in the label, and that the canvas repaints on both theme paths.
+the rest keep their selectors. New tests pin that muting mid-answer shows `responding · sound off`
+and the caption keeps revealing, that a state change draws a different static frame under reduced
+motion, and that turning reduced motion on while the page is open stops the animation. The last one
+failed before the fix, which is why the vendored component reads the setting through a subscription.

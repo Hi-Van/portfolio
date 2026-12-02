@@ -63,7 +63,7 @@ disagree about how much process a change gets, that file wins.
 | `components/ui/` | shadcn on Base UI: `button`, `label`, `drawer`, `switch` |
 | `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim; only `Drawer`, `DrawerContent`, and `DrawerTitle` are exported, the unused generated parts are deleted, and `DrawerPortal`, `DrawerOverlay`, and `DrawerSwipeHandle` stay internal |
 | `components/ask/` | the voice page: `ask-page` (the stage), `orb` (the ink wrapper), `captions`, `panel` with `fit-card` and `figure-card`, `starters`, `prompt-dock` |
-| `components/ui/matrix-orb.tsx` | the vendored rare-ui orb canvas, locally edited for a `canvasClassName` prop and an `<output>` label |
+| `components/ui/matrix-orb.tsx` | the vendored rare-ui orb canvas, locally edited for a `canvasClassName` prop, a reactive reduced-motion hook, and an `<output>` label |
 | `components/icons/` | base icon shell, generated nav mark and footer scene, and the library glyphs imported at their call sites |
 | `components/primitives/` | section head and shell |
 | `content/` | `site`, `about`, `stack`, `work`, and `ask`: repeated structured copy, section notes, labels, and the starters |
@@ -255,7 +255,8 @@ asserted in `ask.spec.ts`.
 
 **The orb is a vendored canvas component, so it knows nothing about tokens.** `components/ui/matrix-orb.tsx`
 is the rare-ui item, locally edited for a `canvasClassName` prop so the CSS box owns the size and the
-460ms stage transition still runs on it. It knows three states, which the wrapper maps: `speaking` and
+460ms stage transition still runs on it, and for a reactive reduced-motion hook, because the setting can
+change while the page is open and the upstream code samples it once at mount. It knows three states, which the wrapper maps: `speaking` and
 `responding` both draw the ripple. It cannot read a custom property, so `components/ask/orb.tsx` passes
 `--ink` as `color` and re-reads it on a `data-theme` mutation and on a `prefers-color-scheme` change,
 since the OS ramp arrives with no attribute at all; `color` sits in the component's effect deps, and that
@@ -371,5 +372,6 @@ three orbiting heat sources for `thinking`, a ripple for `speaking`. It is vendo
 `components/ui/matrix-orb.tsx` with a `canvasClassName` prop so the CSS box keeps the 198 / 132 / 88
 transition, and drawn in `--ink`, read on both theme paths. The status line was deleted; the component's
 own `<output>` label is now the single status readout, built as `phase · note`, so `idle`, `thinking`,
-`speaking` and `responding` plus the clause all survive. `npm run check` passes with 53 Chromium tests for
-`/ask/`, and the same 53 per engine pass on Firefox and WebKit.
+`speaking` and `responding` plus the clause all survive. The vendored file also carries a reactive
+reduced-motion hook, because the setting can change while the page is open. `npm run check` passes with
+56 Chromium tests for `/ask/`, and the same 56 per engine pass on Firefox and WebKit.

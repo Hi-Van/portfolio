@@ -92,6 +92,30 @@ function useDevicePixelRatio() {
 	);
 }
 
+// Local edit: the setting can change while the page is open, so it is read
+// through a subscription rather than sampled once at mount.
+function subscribeToReducedMotion(onChange: () => void) {
+	if (typeof window.matchMedia !== 'function') {
+		return () => {};
+	}
+
+	const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+	query.addEventListener('change', onChange);
+
+	return () => query.removeEventListener('change', onChange);
+}
+
+function useReducedMotion() {
+	return useSyncExternalStore(
+		subscribeToReducedMotion,
+		() =>
+			typeof window.matchMedia === 'function' &&
+			window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+		() => false
+	);
+}
+
 const MatrixOrb = ({
 	state = 'idle',
 	level,
@@ -108,6 +132,7 @@ const MatrixOrb = ({
 	const levelRef = useRef(level);
 	const redrawRef = useRef<(() => void) | null>(null);
 	const dpr = useDevicePixelRatio();
+	const reduce = useReducedMotion();
 
 	useEffect(() => {
 		stateRef.current = state;
@@ -184,10 +209,6 @@ const MatrixOrb = ({
 			}
 		};
 
-		const reduce =
-			typeof window.matchMedia === 'function' &&
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 		if (reduce) {
 			redrawRef.current = () => {
 				const current = stateRef.current;
@@ -235,7 +256,7 @@ const MatrixOrb = ({
 
 		return () => cancelAnimationFrame(raf);
 		// state stays out of the deps on purpose: the loop retargets, it never restarts
-	}, [size, color, dots, dpr]);
+	}, [size, color, dots, dpr, reduce]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: state and level are the redraw trigger, not values the effect reads
 	useEffect(() => {

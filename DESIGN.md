@@ -255,8 +255,8 @@ two straight sides at that size. Controls and chips keep the smaller steps, so a
 a card for a button.
 
 The five steps cover controls, chips, the island, and the panel card. One more radius sits outside the
-scale: the 5px status square and the 4px mark on a source link keep their own values. Both are marks
-inside a block rather than controls, so they have no token.
+scale: the 4px mark on a source link keeps its own value. It is a mark inside a block rather than a
+control, so it has no token.
 
 ## Components
 
@@ -310,7 +310,8 @@ the dots and `speaking` sends a ripple through them. Indigo and clay keep their 
 decoration would compete with both. The ink is re-read on a `data-theme` mutation and on a
 `prefers-color-scheme` change, because a canvas cannot inherit a custom property.
 
-The label under it is the component's own `<output>`, a live region at 14px in `--ink` at 70%. It reads
+The label under it sits 12px below the canvas, the component's own `<output>`, a live region at 14px in
+`--ink` at 70%. It reads
 the status word, a middot, and the clause: `idle · waiting for a question`, `thinking · reading the
 posting`, `speaking · answer`, `responding · sound off`, and `responding · no voice in this browser`.
 `speaking` means audio is really playing. There is no separate status line, no square, and no meter.
