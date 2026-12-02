@@ -689,6 +689,18 @@ test.describe('sequencing', () => {
 });
 
 test.describe('status', () => {
+	test('the status is the orb component label', async ({ page }) => {
+		await openAsk(page);
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'idle'
+		);
+		await expect(page.locator('.status output')).toContainText(
+			'waiting for a question'
+		);
+	});
+
 	test('never says speaking while muted, and says sound off', async ({
 		page,
 	}) => {
@@ -709,7 +721,10 @@ test.describe('status', () => {
 			'responding'
 		);
 		await expect(page.locator('.status')).toContainText('sound off');
-		await expect(page.locator('.meter')).toBeHidden();
+		await expect(page.locator('.status output')).toContainText(
+			'responding · sound off'
+		);
+		await expect(page.locator('.meter')).toHaveCount(0);
 
 		expect(await voice(page).spoken()).toHaveLength(0);
 	});
