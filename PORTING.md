@@ -292,6 +292,9 @@ had a choice to make and what it chose.
 
 ## Port decisions: ask page
 
+> Superseded on 2026-12-01 by the voice stage below. `ask.html` is the prototype's previous chat build;
+> `voice.html` is the shipped mode. The Worker decisions here still hold.
+
 The ask page is a second document, `app/ask/page.tsx`, in the same static export. The prototype's
 `ask.html` shipped a scripted demo with a canned reply and a seed exchange. The port keeps its layout and
 voice but answers from a real Worker. What follows records where the port had a choice.
@@ -325,3 +328,32 @@ voice but answers from a real Worker. What follows records where the port had a 
   once; controls keep 8px. The bot avatar `V` and inline code are 18px rather than the concept's 15px and
   14px, because the port's pixel floor is 18px. The score is recomputed by the Worker from the rows it
   returns, so a met count cannot disagree with the list under it.
+
+## Port decisions: voice stage
+
+On 2026-12-01 the port moved from `ask.html` to `voice.html`, the prototype's shipped agent page. The
+chat shell — channel header, transcript, avatars, message meta, composer — was deleted rather than kept
+beside the new page. This is the whole page, not a restyle.
+
+- **One answer, no transcript.** `voice.html` replaces the last answer on every prompt, and the port
+  keeps that. `ask.html`'s scrollback was the previous mode. Nothing about a conversation is stored, and
+  a reload or a back navigation starts empty.
+- **The orb is the prototype's canvas.** 22 cells, integer pitch, a fixed light in screen space, and the
+  three per-state alpha formulas are ported rather than reinvented. It is drawn only in `--ink` at
+  varying alpha, so indigo and clay keep their jobs. The ink is re-read on every `data-theme` mutation,
+  and `prefers-reduced-motion` gets one static frame per state.
+- **The panel opens on the last word.** The caption reveals first; only when it finishes does the stage
+  split, the orb resize, and the artifact appear. The panel is never visible while the words are still
+  arriving, and an answer with no artifact never splits the stage.
+- **Speech is the browser's `speechSynthesis`.** On by default, with a 44px mute toggle. The caption
+  reveal follows `onboundary`; muted, unsupported, or a synthesiser with no installed voice falls back
+  to a timer and the status says `responding`, never `speaking`. Long answers are chunked on sentence
+  ends, because a dropped `onend` would strand the page in `speaking` and never open the panel.
+- **The payload gained `figures`.** `voice.html` renders two artifacts, so `worker/src/contract.ts` has a
+  fourth kind: up to six figures, each a value and a label, with a note. The model schema and the
+  adapter mapping follow it. The spoken answer is capped in the prompt at 90 words, because this page is
+  heard as well as read.
+- **Two deviations, both recorded.** Follow-ups stay visible while the panel is open, where the
+  prototype hides the starters; the payload has them and losing them would waste the model's work. And
+  the previous exchange is sent as `history`, so "show me the numbers" resolves, even though the previous
+  answer has left the screen.

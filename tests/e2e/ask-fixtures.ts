@@ -158,3 +158,20 @@ export const xssFixture: AskFixture = {
 		followUps: [],
 	},
 };
+
+export const figuresFixture: AskFixture = {
+	id: 'ans-figures',
+	payload: {
+		kind: 'figures',
+		intro: ['Three numbers, all from measured rollouts.'],
+		figures: [
+			{ value: '832,000', label: 'extra page views in one quarter' },
+			{ value: '28.1%', label: 'higher D1 to D6 retention' },
+			{ value: '450,000', label: 'records per second' },
+		],
+		note: 'The page-view figure is a sum of per-experiment lifts.',
+		closing: [],
+		sources: [{ label: 'work · walmart', href: '/#work' }],
+		followUps: ['How was the 28.1% measured?'],
+	},
+};

@@ -1,81 +1,122 @@
 'use client';
 
-import { useAsk } from '@/lib/ask/use-ask';
-import { Composer } from './composer';
-import { Message } from './message';
-import { Transcript } from './transcript';
+import { useEffect, useRef } from 'react';
+import { hasPanel } from '@/lib/ask/caption';
+import { useAnswer } from '@/lib/ask/use-answer';
+import { Captions } from './captions';
+import { Orb, type OrbState } from './orb';
+import { Panel, Sources } from './panel';
+import { PromptDock } from './prompt-dock';
+import { Starters } from './starters';
+import { StatusLine } from './status-line';
 
-function ChannelHeader() {
-	return (
-		<div className="chan flex-none border-b border-line bg-[color-mix(in_srgb,var(--paper)_88%,transparent)]">
-			<div className="chan__in mx-auto flex h-14 w-full max-w-[var(--chat)] items-center gap-2 px-[var(--chat-pad)]">
-				<h1 className="sr-only">Ask Vanouphon Sirisouk</h1>
-				<span
-					aria-hidden="true"
-					className="chan__hash text-nav font-medium text-subtle"
-				>
-					#
-				</span>
-				<p className="chan__name text-nav font-semibold tracking-[-0.01em] text-ink">
-					ask-van
-				</p>
-				<span
-					aria-hidden="true"
-					className="chan__rule mx-1.5 h-3.5 w-px bg-line-strong max-[520px]:hidden"
-				/>
-				<span
-					aria-hidden="true"
-					className="chan__dot size-[5px] rounded-[1px] bg-data max-[520px]:hidden"
-				/>
-				<span className="chan__scope text-[12px] text-subtle max-[520px]:hidden">
-					reads this site only · this session is not saved
-				</span>
-			</div>
-		</div>
-	);
-}
+function orbState(
+	phase: 'idle' | 'thinking' | 'speaking' | 'responding'
+): OrbState {
+	if (phase === 'thinking') {
+		return 'thinking';
+	}
 
-function Intro() {
-	return (
-		<Message who="bot">
-			<p className="mb-2.5 max-w-[620px] last:mb-0">
-				Ask me about the roles, the numbers, or the stack. I answer from
-				this site and nothing else, so if something is not written down
-				here, I will say so.
-			</p>
-			<p className="mb-2.5 max-w-[620px] last:mb-0">
-				You can also paste a job posting and I will mark it against the
-				site, line by line.
-			</p>
-		</Message>
-	);
+	return phase === 'speaking' || phase === 'responding' ? 'speaking' : 'idle';
 }
 
 export function AskPage() {
-	const { turns, busy, history, ask, retry, logRef, onScroll } = useAsk();
+	const {
+		phase,
+		stage,
+		caption,
+		revealed,
+		payload,
+		note,
+		starters,
+		asked,
+		muted,
+		supported,
+		toggleMute,
+		ask,
+	} = useAnswer();
+
+	const media = stage === 'media';
+	const panel =
+		media && payload !== null && hasPanel(payload) ? payload : null;
+	const stageRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		if (stage !== 'media') {
+			return;
+		}
+
+		const el = stageRef.current;
+
+		if (!el || !window.matchMedia('(max-width: 861px)').matches) {
+			return;
+		}
+
+		const side = el.querySelector('.stage__side');
+
+		if (!side) {
+			return;
+		}
+
+		// Show the top of the panel at the foot of the screen rather than
+		// scrolling it to the top: a full scroll would take the orb and the
+		// captions away at the moment they finish.
+		const top =
+			side.getBoundingClientRect().top -
+			el.getBoundingClientRect().top +
+			el.scrollTop;
+		const target =
+			top - el.clientHeight + Math.min(160, el.clientHeight * 0.28);
+		const reduce = window.matchMedia(
+			'(prefers-reduced-motion: reduce)'
+		).matches;
+
+		el.scrollTo({
+			top: Math.max(0, target),
+			behavior: reduce ? 'auto' : 'smooth',
+		});
+	}, [stage]);
 
 	return (
 		<>
-			<ChannelHeader />
-
 			<div
-				ref={logRef}
-				role="log"
-				aria-live="polite"
-				aria-label="Conversation"
-				aria-busy={busy}
-				// biome-ignore lint/a11y/noNoninteractiveTabindex: the document is clipped on this page, so the transcript is the only scroller; without a tab stop a keyboard reader cannot scroll it
-				tabIndex={0}
-				onScroll={onScroll}
-				className="log min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:shadow-[inset_0_0_0_2px_var(--data)] focus-visible:outline-none"
+				ref={stageRef}
+				className="stage mx-auto grid min-h-0 w-full max-w-[var(--stage)] flex-1 content-center items-start justify-center px-[var(--pad)] max-[861px]:px-4"
+				data-state={stage}
 			>
-				<div className="log__in mx-auto flex w-full max-w-[var(--chat)] flex-col px-[var(--chat-pad)] pt-[22px] pb-2">
-					<Intro />
-					<Transcript turns={turns} onAsk={ask} onRetry={retry} />
+				<div className="stage__col">
+					<Orb state={orbState(phase)} />
+					<h1 className="sr-only">Ask Vanouphon Sirisouk</h1>
+					<StatusLine word={phase} note={note} />
+					<Captions
+						text={caption}
+						revealed={revealed}
+						media={media}
+					/>
+					{panel || !payload || phase !== 'idle' ? null : (
+						<Sources sources={payload.sources} />
+					)}
+					<Starters
+						items={starters}
+						hidden={phase !== 'idle'}
+						onAsk={ask}
+					/>
 				</div>
+
+				<aside className="stage__side" aria-label="What the agent made">
+					<div className="max-w-[var(--panel-w)] overflow-y-auto pb-2">
+						{panel ? <Panel payload={panel} /> : null}
+					</div>
+				</aside>
 			</div>
 
-			<Composer history={history} busy={busy} onSubmit={ask} />
+			<PromptDock
+				asked={asked}
+				muted={muted}
+				supported={supported}
+				onToggleMute={toggleMute}
+				onSubmit={ask}
+			/>
 		</>
 	);
 }

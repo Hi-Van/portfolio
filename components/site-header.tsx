@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, Close, Menu, Robot } from 'pixelarticons/react';
+import { Close, Menu, Robot } from 'pixelarticons/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PIXEL_ICON_PROPS } from '@/components/icons';
 import { IconSwap } from '@/components/icons/icon-swap';
@@ -182,28 +182,29 @@ export function SiteHeader() {
 					<a
 						href={onAsk ? '/' : SITE.askHref}
 						onClick={onNavLinkClick}
-						aria-label={onAsk ? 'Back to the site' : 'Ask my agent'}
+						/* On the agent page the label keeps "Ask", so the name
+						   still contains the visible text, and the tail says where
+						   the link goes. */
+						aria-label={
+							onAsk ? 'Ask, back to the site' : 'Ask my agent'
+						}
 						className={cn(
 							buttonVariants({ variant: 'ghost', size: 'nav' }),
-							'gap-2 [&_svg]:size-4'
+							'gap-2 [&_svg]:size-4',
+							// On the agent page the switch keeps its label and takes
+							// the ink fill: it reads as the mode the site is in, not
+							// as a link away from it.
+							onAsk &&
+								'bg-ink text-paper hover:bg-ink hover:text-paper'
 						)}
 					>
-						{onAsk ? (
-							<ArrowLeft
-								width={16}
-								height={16}
-								aria-hidden="true"
-								focusable="false"
-							/>
-						) : (
-							<Robot
-								width={16}
-								height={16}
-								aria-hidden="true"
-								focusable="false"
-							/>
-						)}
-						<span>{onAsk ? 'Site' : 'Ask'}</span>
+						<Robot
+							width={16}
+							height={16}
+							aria-hidden="true"
+							focusable="false"
+						/>
+						<span>Ask</span>
 					</a>
 				</nav>
 
@@ -257,31 +258,22 @@ export function SiteHeader() {
 									onClick={onNavLinkClick}
 									aria-label={
 										onAsk
-											? 'Back to the site'
+											? 'Ask, back to the site'
 											: 'Ask my agent'
 									}
-									className="flex h-11 items-center gap-2 rounded-secondary px-3.5 text-nav font-medium text-copy transition-colors duration-150 ease-out hover:bg-tint hover:text-ink [&_svg]:size-4"
-								>
-									{onAsk ? (
-										<ArrowLeft
-											width={16}
-											height={16}
-											aria-hidden="true"
-											focusable="false"
-										/>
-									) : (
-										<Robot
-											width={16}
-											height={16}
-											aria-hidden="true"
-											focusable="false"
-										/>
+									className={cn(
+										'flex h-11 items-center gap-2 rounded-secondary px-3.5 text-nav font-medium text-copy transition-colors duration-150 ease-out hover:bg-tint hover:text-ink [&_svg]:size-4',
+										onAsk &&
+											'bg-ink text-paper hover:bg-ink hover:text-paper'
 									)}
-									<span>
-										{onAsk
-											? 'Back to the site'
-											: 'Ask my agent'}
-									</span>
+								>
+									<Robot
+										width={16}
+										height={16}
+										aria-hidden="true"
+										focusable="false"
+									/>
+									<span>Ask</span>
 								</a>
 								<ThemeSwitch theme={theme} onToggle={toggle} />
 							</nav>

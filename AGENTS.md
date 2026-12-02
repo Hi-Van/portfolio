@@ -2,7 +2,7 @@
 
 Orientation for coding agents working in this repository. The site is a static-exported Next.js App
 Router rebuild of the `van-sirisouk-concept-2` prototype. Two routes: `/`, the portfolio with five
-anchored regions, and `/ask/`, a chat page whose only server is the Cloudflare Worker in `worker/`.
+anchored regions, and `/ask/`, a voice agent page whose only server is the Cloudflare Worker in `worker/`.
 `develop` is the integration branch; `master` is production and publishes `out/` to the `gh-pages`
 branch, and a push that touches `worker/**` also deploys the Worker.
 
@@ -26,7 +26,8 @@ disagree about how much process a change gets, that file wins.
 
 ## What this is
 
-- Two documents. `/` is `app/page.tsx`; `/ask/` is `app/ask/page.tsx`, a chat shell with no footer.
+- Two documents. `/` is `app/page.tsx`; `/ask/` is `app/ask/page.tsx`, a voice stage with no footer: one
+  orb, one status, one answer as captions, one artifact in the panel, and the prompt dock.
 - The portfolio's five regions, in order: hero, about, stack, work, footer.
 - `next build` with `output: "export"` writes `out/`, including `out/ask/index.html`. Playwright tests
   that folder through `serve`. The export stays static: no Next route handler and no `output: "server"`.
@@ -34,8 +35,8 @@ disagree about how much process a change gets, that file wins.
   pasted link and calls an OpenAI-compatible model, then returns JSON.
 - Repeated structured copy is typed modules in `content/`; prose rendered once lives in its component,
   except a section's single note or label. Markup is server-rendered except the header, theme control,
-  clock, pulsing heart, waving flag, icon swap, the drawer that the menu opens, and the ask page's
-  client components. The reduced-motion and theme hooks are client-only.
+  clock, pulsing heart, waving flag, icon swap, the drawer that the menu opens, the orb canvas, and the
+  ask page's client components. The reduced-motion and theme hooks are client-only.
 - Styling is Tailwind v4 utilities over CSS custom properties. `site.css` from the prototype is not
   imported and must not be.
 - Icons are package imports from Pixelarticons and Pxlkit. Only the nav mark and the footer scene are
@@ -47,7 +48,7 @@ disagree about how much process a change gets, that file wins.
 | --- | --- |
 | `app/layout.tsx` | document shell, `next/font` faces, pre-paint theme script, metadata, skip link |
 | `app/page.tsx` | the portfolio: header, main with hero, about, stack, work, then footer |
-| `app/ask/page.tsx` | the ask document: header, then the chat shell in `main.ask`, no footer |
+| `app/ask/page.tsx` | the ask document: header, then the voice stage in `main.ask`, no footer |
 | `app/globals.css` | Tailwind import, `@theme inline` bridge, light and dark token ramps, base layer |
 | `app/foot-scene.css` | the only component CSS: footer scene geometry, mask, and print rules |
 | `app/icon.png` | favicon |
@@ -61,14 +62,14 @@ disagree about how much process a change gets, that file wins.
 | `components/skip-link.tsx` | first focusable element, targets `main#main` |
 | `components/ui/` | shadcn on Base UI: `button`, `label`, `drawer`, `switch` |
 | `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim; only `Drawer`, `DrawerContent`, and `DrawerTitle` are exported, the unused generated parts are deleted, and `DrawerPortal`, `DrawerOverlay`, and `DrawerSwipeHandle` stay internal |
-| `components/ask/` | the chat page: channel header, transcript, message, fit card, composer |
+| `components/ask/` | the voice page: `ask-page` (the stage), `orb`, `status-line`, `captions`, `panel` with `fit-card` and `figure-card`, `starters`, `prompt-dock` |
 | `components/icons/` | base icon shell, generated nav mark and footer scene, and the library glyphs imported at their call sites |
 | `components/primitives/` | section head and shell |
-| `content/` | `site`, `about`, `stack`, and `work`: repeated structured copy, section notes, and labels |
+| `content/` | `site`, `about`, `stack`, `work`, and `ask`: repeated structured copy, section notes, labels, and the starters |
 | `docs/superpowers/plans/` | the plans: one dated implementation plan per change; the specs, where one was saved, live under `docs/superpowers/specs/` |
 | `hooks/use-reduced-motion.ts` | media-query hook used by the animated icon |
 | `lib/` | `utils.ts` (`cn`), `theme.ts`, `clock.ts` |
-| `lib/ask/` | `config.ts` (the endpoint from `NEXT_PUBLIC_ASK_URL`), `client.ts` (the one POST), `use-ask.ts` (turns, history, retry) |
+| `lib/ask/` | `config.ts` (the endpoint from `NEXT_PUBLIC_ASK_URL`), `client.ts` (the one POST), `use-answer.ts` (one answer, phases, history), `use-speech.ts` (the browser voice and the caption reveal), `caption.ts` (`payloadCaption`, `hasPanel`), `phase.ts` |
 | `worker/` | the Cloudflare Worker: `src/index.ts` handler, URL guard, corpus, model adapter, prompt, CORS, rate limit, `wrangler.toml`, vitest tests |
 | `plans/` | the animation plan store: four self-contained motion plans, kept as a record rather than as live specs |
 | `scripts/check.mjs` | the gate: lint, build, site typecheck, worker typecheck, worker tests, tokens, artifacts, chromium; `--no-e2e` skips the browser suite; stops at the first failure |
@@ -127,8 +128,8 @@ Break one of these and the change is wrong even if it looks right.
   `${NEXT_PUBLIC_ASK_URL}/ask`, and none before the first submit. A cold load, a reload, and a theme
   change send nothing. It is the only page that talks to another origin.
 - **Two documents.** `/` carries the five regions in the order hero, about, stack, work, footer; nav
-  order is About, Stack, Work, and the footer repeats those plus back to top. `/ask/` carries the chat
-  shell and no footer.
+  order is About, Stack, Work, and the footer repeats those plus back to top. `/ask/` carries the voice
+  stage and no footer.
 - **The Worker is the only server.** The static export stays static: no Next route handler, no
   `output: "server"`, no server action. `worker/` deploys separately and answers `POST /ask` and
   `OPTIONS /ask` only.
@@ -146,10 +147,11 @@ Break one of these and the change is wrong even if it looks right.
   `font-synthesis: none` on pixel text.
 - **Indigo `#2b3a8f`** marks measured values, the highlighted initials, and the focus ring. It is not a
   decorative accent. The one scoped exception is `/ask/`, where `--data` also marks the fit score, the
-  sources and evidence links, and the follow-up arrows; see `DESIGN.md` under Agent page.
+  sources and evidence links, the follow-up arrows, and the thinking dot; see `DESIGN.md` under Agent
+  page.
 - **Radii:** controls 8px, chips 7px, the island 10px, the switch track 6px, the fit card 14px.
   Controls are never pills. The switch thumb stays round because the prototype's thumb is round. The
-  14px surface radius appears on the fit card alone.
+  14px surface radius appears on the panel card alone.
 - **Dark mode is a second token ramp**, not an inversion. Keep three declarations: `[data-theme="dark"]`,
   `@media (prefers-color-scheme: dark)` scoped to `:root:not([data-theme="light"])`, and the repeated
   ramp inside that query. An explicit light choice on a dark OS stays light.
@@ -170,6 +172,8 @@ Break one of these and the change is wrong even if it looks right.
 | prose rendered once, other than a section note or label | the component that renders it |
 | section order and page shape | `app/page.tsx` |
 | the ask page shell and its regions | `app/ask/page.tsx`, `components/ask/*.tsx` |
+| the orb's grid, light, and per-state alpha | `components/ask/orb.tsx` |
+| the voice, the reveal, and the status words | `lib/ask/use-speech.ts`, `lib/ask/use-answer.ts` |
 | the ask endpoint | `lib/ask/config.ts`, and `NEXT_PUBLIC_ASK_URL` at build time |
 | the Worker: handler, caps, guards, prompt | `worker/src/*.ts` |
 | the Worker's vars, route, or rate limit | `worker/wrangler.toml` |
@@ -241,10 +245,17 @@ chunk while the scroll is still 0, and the fragment scroll then reads as a downw
 test and the load re-baseline that would have covered it were removed because neither could be verified,
 so nothing guards it today. That is an open product issue, not a test gap.
 
-**The ask page's document never scrolls.** `html:has(.ask)` and `body:has(.ask)` hide overflow, the
-`main.ask` shell is `100dvh` minus the bar, and the transcript is the only scroller. The three work
-together: changing one without the others gives a second scrollbar or a composer that floats over the
-page. The 320px fit grid and the top-bar clearance are asserted in `ask.spec.ts`.
+**The ask page's document never scrolls.** `html:has(.ask)` and `body:has(.ask)` hide overflow, and
+`main.ask` is `100dvh` minus the bar. On desktop nothing scrolls but the caption's own 34vh box; at 861
+and below the stage is the only scroller and the caption drops its own. Change one without the others and
+the page gains a second scrollbar. The 320px fit grid, the phone order, and the top-bar clearance are
+asserted in `ask.spec.ts`.
+
+**The orb is a canvas, so it knows nothing about tokens.** It re-reads `--ink` on a `data-theme`
+mutation and on a `prefers-color-scheme` change, since the OS ramp arrives with no attribute at all, and
+draws one static frame per state under `prefers-reduced-motion`. A theme path that skips
+the attribute, or a state change with the animation loop stopped, leaves the canvas drawing the old
+colour or the old pattern. The ink is `--ink` at varying alpha: never `--data`, never `--assume`.
 
 **The ask endpoint is baked in at build time.** `lib/ask/config.ts` reads `NEXT_PUBLIC_ASK_URL` and
 Next inlines it, so changing the endpoint needs a rebuild, not just a restart. CI sets it for the build
@@ -340,3 +351,11 @@ The same day, a `plan` job narrowed the browser matrix: a pull request or push t
 `master` runs chromium alone, and only a target of `master` runs all three engines before the deploy.
 The job-level `if` cannot do this because GitHub evaluates it before the matrix is applied, so the
 matrix comes from the `plan` job's JSON output.
+
+On 2026-12-01, `/ask/` was rebuilt as the prototype's voice stage and the chat shell was deleted. The
+page is one orb, one status, one answer as captions, and one artifact in a panel; every prompt replaces
+the last, and there is no transcript. `worker/src/contract.ts` gained a fourth kind, `figures`, with the
+model schema and the adapter mapping behind it, and the prompt now caps the spoken answer at 90 words.
+`npm run check` passes with 51 Chromium tests for `/ask/`, 150 in the browser suite, and 233 worker tests;
+the same 51 per engine pass on Firefox and WebKit.
+The orb, the caption reveal, and the status words are documented under Agent page in `DESIGN.md`.

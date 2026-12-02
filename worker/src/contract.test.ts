@@ -392,3 +392,73 @@ describe('parseAskResponse', () => {
 		expect(parseAskResponse(input).ok).toBe(false);
 	});
 });
+
+describe('parseAnswerPayload: figures', () => {
+	const figures = {
+		kind: 'figures',
+		intro: ['Three numbers.'],
+		figures: [
+			{ value: '832,000', label: 'extra page views in one quarter' },
+			{ value: '28.1%', label: 'higher D1 to D6 retention' },
+		],
+		note: 'The page-view figure is a sum of per-experiment lifts.',
+		closing: [],
+		sources: [{ label: 'band · results', href: '/#top' }],
+		followUps: ['How was the 28.1% measured?'],
+	} as const;
+
+	it('accepts a figures payload', () => {
+		const payload = accepted(figures);
+
+		expect(payload.kind).toBe('figures');
+
+		if (payload.kind !== 'figures') {
+			throw new Error('expected a figures payload');
+		}
+
+		expect(payload.figures[1]).toEqual({
+			value: '28.1%',
+			label: 'higher D1 to D6 retention',
+		});
+	});
+
+	const rejected: [string, unknown][] = [
+		[
+			'too many figures',
+			{
+				...figures,
+				figures: Array.from({ length: LIMITS.figures + 1 }, () => ({
+					value: '1',
+					label: 'x',
+				})),
+			},
+		],
+		[
+			'a figure value over the limit',
+			{
+				...figures,
+				figures: [
+					{
+						value: 'x'.repeat(LIMITS.figureValueChars + 1),
+						label: 'x',
+					},
+				],
+			},
+		],
+		[
+			'a figure with an extra key',
+			{
+				...figures,
+				figures: [{ value: '1', label: 'x', href: '/#work' }],
+			},
+		],
+		['an empty figures list', { ...figures, figures: [] }],
+		['a missing note', { ...figures, note: '' }],
+		['a missing figures array', { ...figures, figures: undefined }],
+		['an unknown key', { ...figures, paragraphs: [] }],
+	];
+
+	it.each(rejected)('rejects %s', (_name, input) => {
+		expect(parseAnswerPayload(input).ok).toBe(false);
+	});
+});

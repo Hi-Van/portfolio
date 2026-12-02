@@ -28,6 +28,7 @@ const FIT_KEYS = [
 	'closing',
 	'sourceIds',
 	'followUps',
+	'figures',
 ];
 
 function systemMessage(history: ChatTurn[] = []) {
@@ -197,8 +198,13 @@ describe('MODEL_SCHEMA', () => {
 		expect(Object.keys(PROPERTIES)).toEqual(FIT_KEYS);
 	});
 
-	it('allows only the three kinds', () => {
-		expect(PROPERTIES.kind?.enum).toEqual(['answer', 'fit', 'refusal']);
+	it('allows the four kinds', () => {
+		expect(PROPERTIES.kind?.enum).toEqual([
+			'answer',
+			'fit',
+			'figures',
+			'refusal',
+		]);
 	});
 
 	it('enumerates the fit row fields strictly', () => {

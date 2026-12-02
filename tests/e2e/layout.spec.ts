@@ -476,7 +476,7 @@ test('ask: the document holds the viewport at 1440 and 900', async ({
 	for (const width of [1440, 900]) {
 		await page.setViewportSize({ width, height: HEIGHT });
 		await page.goto('/ask/');
-		await expect(page.locator('.log')).toBeVisible();
+		await expect(page.locator('.stage')).toBeVisible();
 
 		const shell = await page.evaluate(() => ({
 			scrollHeight: document.documentElement.scrollHeight,
