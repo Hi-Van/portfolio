@@ -93,9 +93,9 @@ export function AskPage() {
 						revealed={revealed}
 						media={media}
 					/>
-					{panel ? null : payload ? (
+					{panel || !payload || phase !== 'idle' ? null : (
 						<Sources sources={payload.sources} />
-					) : null}
+					)}
 					<Starters
 						items={starters}
 						hidden={phase !== 'idle'}

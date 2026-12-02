@@ -557,6 +557,7 @@ test.describe('sequencing', () => {
 			'idle'
 		);
 		await expect(page.locator('.fit')).toHaveCount(0);
+		await expect(page.locator('.side__src')).toHaveCount(0);
 		await expect(page.locator('.orb')).toHaveCSS('width', '198px');
 
 		await voice(page).step(2);
@@ -579,6 +580,30 @@ test.describe('sequencing', () => {
 		);
 		await expect(page.locator('.status')).toContainText(
 			'fit check on the right'
+		);
+	});
+
+	test('a plain answer shows its sources only once the caption is done', async ({
+		page,
+	}) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, answerFixture)
+		);
+
+		await openAsk(page);
+		await voice(page).manual(true);
+		await submitQuestion(page, 'What is your current role?');
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'speaking'
+		);
+		await expect(page.locator('.side__src')).toHaveCount(0);
+
+		await voice(page).finish();
+
+		await expect(page.locator('.side__src')).toContainText(
+			'work · atlassian'
 		);
 	});
 
