@@ -140,6 +140,7 @@ async function openAskWithTheme(
 	}, theme);
 	await page.goto('/ask/');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+	await waitForOrbPaint(page);
 }
 
 function respondWith(route: Route, status: number, body: unknown) {
@@ -241,6 +242,52 @@ async function orbInk(page: Page): Promise<string> {
 
 		return ink;
 	});
+}
+
+/**
+ * The canvas is blank until the component's effect has drawn. Under a loaded
+ * suite the first effect can land after the test's first read, so wait for
+ * paint rather than for a frame count.
+ */
+async function waitForOrbPaint(page: Page) {
+	await expect
+		.poll(
+			() =>
+				page.evaluate(() => {
+					const canvas = document.querySelector(
+						'canvas.orb'
+					) as HTMLCanvasElement | null;
+
+					if (!canvas) {
+						return 0;
+					}
+
+					const context = canvas.getContext('2d');
+
+					if (!context) {
+						return 0;
+					}
+
+					const data = context.getImageData(
+						0,
+						0,
+						canvas.width,
+						canvas.height
+					).data;
+
+					let painted = 0;
+
+					for (let index = 3; index < data.length; index += 4) {
+						if (data[index] > 0) {
+							painted += 1;
+						}
+					}
+
+					return painted;
+				}),
+			{ timeout: 10_000 }
+		)
+		.toBeGreaterThan(0);
 }
 
 /** The computed colour a design token resolves to. */
@@ -689,6 +736,18 @@ test.describe('sequencing', () => {
 });
 
 test.describe('status', () => {
+	test('the status is the orb component label', async ({ page }) => {
+		await openAsk(page);
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'idle'
+		);
+		await expect(page.locator('.status output')).toContainText(
+			'waiting for a question'
+		);
+	});
+
 	test('never says speaking while muted, and says sound off', async ({
 		page,
 	}) => {
@@ -709,7 +768,10 @@ test.describe('status', () => {
 			'responding'
 		);
 		await expect(page.locator('.status')).toContainText('sound off');
-		await expect(page.locator('.meter')).toBeHidden();
+		await expect(page.locator('.status output')).toContainText(
+			'responding · sound off'
+		);
+		await expect(page.locator('.meter')).toHaveCount(0);
 
 		expect(await voice(page).spoken()).toHaveLength(0);
 	});
@@ -748,6 +810,46 @@ test.describe('status', () => {
 		await expect(page.locator('.status')).toContainText(
 			'no voice in this browser'
 		);
+	});
+
+	test('muting mid-answer says responding and keeps the caption moving', async ({
+		page,
+	}) => {
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, answerFixture)
+		);
+
+		await openAsk(page);
+		await voice(page).manual(true);
+		await submitQuestion(page, 'What is your current role?');
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'speaking'
+		);
+
+		await voice(page).step(3);
+		await expect(
+			page.locator('.cap .w[data-on="true"]').first()
+		).toBeVisible();
+		const shown = await page.locator('.cap .w[data-on="true"]').count();
+
+		await page.locator('.dock button[aria-pressed]').click();
+
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'responding'
+		);
+		await expect(page.locator('.status output')).toContainText(
+			'responding · sound off'
+		);
+
+		// The voice stops, the reveal does not: the timer carries it on.
+		await expect
+			.poll(() => page.locator('.cap .w[data-on="true"]').count(), {
+				timeout: 5000,
+			})
+			.toBeGreaterThan(shown);
 	});
 });
 
@@ -1030,6 +1132,32 @@ test.describe('motion', () => {
 		expect(second).toBe(first);
 	});
 
+	test('a state change draws a different static frame', async ({ page }) => {
+		await openAsk(page);
+		await settleFrames(page);
+
+		const read = () =>
+			page.evaluate(() =>
+				(
+					document.querySelector('canvas.orb') as HTMLCanvasElement
+				).toDataURL()
+			);
+
+		const idle = await read();
+
+		await interceptAsk(page, (route) =>
+			respondWith(route, 200, answerFixture)
+		);
+		await submitQuestion(page, 'What is your current role?');
+		await expect(page.locator('.status')).toHaveAttribute(
+			'data-word',
+			'thinking'
+		);
+		await settleFrames(page);
+
+		expect(await read()).not.toBe(idle);
+	});
+
 	test('a dark OS ramp repaints the orb with no stored theme', async ({
 		page,
 	}) => {
@@ -1095,6 +1223,35 @@ test.describe('motion', () => {
 
 		expect(Number.parseFloat(durations.stage)).toBeLessThan(0.01);
 		expect(Number.parseFloat(durations.orb)).toBeLessThan(0.01);
+	});
+});
+
+test.describe('reduced motion, changed while open', () => {
+	test('the orb stops and starts with the setting', async ({ page }) => {
+		await openAsk(page);
+
+		const read = () =>
+			page.evaluate(() =>
+				(
+					document.querySelector('canvas.orb') as HTMLCanvasElement
+				).toDataURL()
+			);
+
+		const moving = [
+			await read(),
+			await page.waitForTimeout(220).then(read),
+			await page.waitForTimeout(220).then(read),
+		];
+
+		expect(new Set(moving).size).toBeGreaterThan(1);
+
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await settleFrames(page);
+		await page.waitForTimeout(80);
+
+		const still = [await read(), await page.waitForTimeout(220).then(read)];
+
+		expect(new Set(still).size).toBe(1);
 	});
 });
 

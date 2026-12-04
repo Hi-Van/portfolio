@@ -255,8 +255,8 @@ two straight sides at that size. Controls and chips keep the smaller steps, so a
 a card for a button.
 
 The five steps cover controls, chips, the island, and the panel card. One more radius sits outside the
-scale: the 5px status square and the 4px mark on a source link keep their own values. Both are marks
-inside a block rather than controls, so they have no token.
+scale: the 4px mark on a source link keeps its own value. It is a mark inside a block rather than a
+control, so it has no token.
 
 ## Components
 
@@ -299,20 +299,22 @@ idle track is `minmax(0, 560px)` with a zero-width panel beside it; the media tr
 `minmax(0, 556px)` across a 44px gap. Both tracks transition over 460ms, and that transition is the only
 motion in the layout.
 
-At 861 and below the stage becomes one column and is the only scroller. The order is orb, status,
+At 861 and below the stage becomes one column and is the only scroller. The order is orb, its label,
 captions, then the panel as the next grid row; the panel's top edge is scrolled into the foot of the
 screen, never to the top, which would take the orb and the words away at the moment they finish.
 
 The orb is a canvas, 198px idle, 132px once the panel is open, 88px on a phone with the panel. It is a
-dot matrix of 22 cells across on an integer pitch, lit by a light fixed in screen space, drawn in `--ink`
-at varying alpha and never in a colour. Indigo and clay keep their jobs, and a glowing decoration would
-compete with both. The ink is re-read on every theme change because a canvas cannot inherit a custom
-property.
+matrix of round dots on an 11 by 11 grid inside a circular mask, each dot's radius carrying its
+intensity, drawn in `--ink` and never in a colour. `thinking` sends three orbiting heat sources across
+the dots and `speaking` sends a ripple through them. Indigo and clay keep their jobs, and a glowing
+decoration would compete with both. The ink is re-read on a `data-theme` mutation and on a
+`prefers-color-scheme` change, because a canvas cannot inherit a custom property.
 
-The status line under it is 11px uppercase at 0.1em tracking: a 5px square, the word, a four-bar level
-meter, and a clause. The word is one of `idle`, `thinking`, `speaking`, and `responding`, and `speaking`
-means audio is really playing. Muted, or a browser with no installed voice, is `responding` with `sound
-off` or `no voice in this browser`, and the meter is hidden.
+The label under it sits 12px below the canvas, the component's own `<output>`, a live region at 14px in
+`--ink` at 70%. It reads
+the status word, a middot, and the clause: `idle · waiting for a question`, `thinking · reading the
+posting`, `speaking · answer`, `responding · sound off`, and `responding · no voice in this browser`.
+`speaking` means audio is really playing. There is no separate status line, no square, and no meter.
 
 Captions are the answer, and the accessible equivalent of the voice: one `output` with `aria-live`, all
 words in the DOM from the first frame at zero opacity, revealed by flipping that opacity. 38ch, `34vh`

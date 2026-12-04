@@ -4,21 +4,10 @@ import { useEffect, useRef } from 'react';
 import { hasPanel } from '@/lib/ask/caption';
 import { useAnswer } from '@/lib/ask/use-answer';
 import { Captions } from './captions';
-import { Orb, type OrbState } from './orb';
+import { Orb } from './orb';
 import { Panel, Sources } from './panel';
 import { PromptDock } from './prompt-dock';
 import { Starters } from './starters';
-import { StatusLine } from './status-line';
-
-function orbState(
-	phase: 'idle' | 'thinking' | 'speaking' | 'responding'
-): OrbState {
-	if (phase === 'thinking') {
-		return 'thinking';
-	}
-
-	return phase === 'speaking' || phase === 'responding' ? 'speaking' : 'idle';
-}
 
 export function AskPage() {
 	const {
@@ -85,9 +74,8 @@ export function AskPage() {
 				data-state={stage}
 			>
 				<div className="stage__col">
-					<Orb state={orbState(phase)} />
+					<Orb phase={phase} note={note} />
 					<h1 className="sr-only">Ask Vanouphon Sirisouk</h1>
-					<StatusLine word={phase} note={note} />
 					<Captions
 						text={caption}
 						revealed={revealed}
