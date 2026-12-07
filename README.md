@@ -179,9 +179,10 @@ suite and the request assertions assume the root deployment.
 6. `node scripts/check-tokens.mjs`: the seven light role colours in `DESIGN.md` and `app/globals.css`
    match, and the two dark ramps agree
 7. `node scripts/check-artifacts.mjs`: the generated art has no symbol sprite, remote reference, or
-   executable markup, only package icons are imported, the favicon exists, the built portfolio has the
-   expected metadata and inline theme script, both built documents name no Google Fonts host, and the
-   ask document still names `ask-van`
+   executable markup, the city frieze's classes and nodes are allowlisted, only package icons are
+   imported, the favicon exists, the built portfolio has the expected metadata and inline theme
+   script, both built documents name no Google Fonts host, and the ask document carries the voice
+   stage's prompt and orb
 8. `playwright test --project=chromium`
 
 `lint:design` runs the `designmd` binary installed from `@google/design.md` 0.4.0, so it needs no
@@ -209,8 +210,8 @@ The layout spec sweeps that list in the default theme and asserts
 The dark ramp changes colour only.
 
 The ask page is swept separately in `ask.spec.ts` at 320, 390, 520, 860, 861, 900, 1024, and 1440,
-cold and with a fit answer, in both themes. Its document must not scroll at any of them: the transcript
-is the only scroller, and the header and composer stay pinned.
+cold and with a fit answer, in both themes. Its document must not scroll at any of them: the stage is
+the only scroller, and the header and prompt dock stay pinned.
 
 ## Rules the build holds
 
@@ -232,7 +233,7 @@ role colours. Radii, type sizes, spacing, copy and motion are not compared again
 specs pin a few of each on their own.
 
 **Two documents.** `/` carries hero, about, stack, work, footer, in that order, with the prototype's
-class names kept on rendered elements as test and traceability hooks. `/ask/` carries the chat shell
+class names kept on rendered elements as test and traceability hooks. `/ask/` carries the voice stage
 and no footer.
 
 **Accessibility is part of the contract.** A 44 by 44 minimum on every interactive target, one `h1`,

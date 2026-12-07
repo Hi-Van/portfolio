@@ -1,8 +1,9 @@
 // Artifact check: generated inline art, the icon shell, and the favicon.
 // The nav mark, the footer scene, and the city frieze are the only generated
 // inline SVG on the page. Their markup carries no sprite, symbol sheet, or
-// remote reference, and their rendered rect counts are asserted in the browser
-// suite.
+// remote reference. The nav mark's and footer scene's rendered rect counts are
+// asserted in the browser suite; the city frieze's node budget and safe area
+// are asserted here, before the browser runs.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,9 +39,34 @@ const ART_WRAPPERS = [
 	'components/icons/nav-mark.tsx',
 	'components/icons/footer-scene.tsx',
 	'components/city-frieze.tsx',
+	'components/footer.tsx',
+	'components/work-row.tsx',
 ];
 const CITY_NODS = ['figure', 'pennant', 'pipe', 'coins', 'cloud', 'bush'];
 const CITY_NODE_BUDGET = 550;
+// Every class the generated frieze may carry. A fill or a style attribute
+// would bypass the token mixes, and a class outside this list would render
+// unpainted, so both are checked rather than trusted.
+const CITY_CLASSES = new Set([
+	'c-far',
+	'c-mid',
+	'c-near',
+	'c-top',
+	'c-window',
+	'c-window-warm',
+	'c-twinkle',
+	'c-street',
+	'c-dash',
+	'c-pipe',
+	'c-pipe-dark',
+	'c-coin',
+	'c-flag',
+	'c-figure',
+	'c-shirt',
+	'c-cloud',
+	'c-bush',
+	'c-tree',
+]);
 
 check(
 	!hasExecutableMarkup('<rect x="1" y="2" />'),
@@ -116,6 +142,24 @@ if (cityMarkup !== null) {
 	for (const nod of CITY_NODS) {
 		check(nods.has(nod), `city frieze carries the ${nod} nod`);
 	}
+
+	const classes = [
+		...new Set(
+			[...markup.matchAll(/class="([^"]*)"/g)].flatMap((match) =>
+				match[1].split(/\s+/).filter(Boolean)
+			)
+		),
+	];
+
+	for (const className of classes) {
+		check(
+			CITY_CLASSES.has(className),
+			`city frieze class ${className} is allowlisted`
+		);
+	}
+
+	check(!/\bfill\s*=/.test(markup), 'city frieze sets no fill attribute');
+	check(!/\bstyle\s*=/.test(markup), 'city frieze sets no style attribute');
 
 	const cityNodes = (cityMarkup.match(/<(?:rect|path)\b/g) ?? []).length;
 	check(
@@ -277,8 +321,8 @@ if (builtHtml !== null) {
 }
 
 // The ask document. It is a second static route and must stay a local
-// document: no font host, and the channel name is the trace that the chat
-// shell, not a blank page, was exported.
+// document: no font host, with the voice stage's prompt and orb in the export
+// as the trace that the stage, not a blank page, was exported.
 const BUILT_ASK_HTML = 'out/ask/index.html';
 const builtAskHtml = read(BUILT_ASK_HTML);
 

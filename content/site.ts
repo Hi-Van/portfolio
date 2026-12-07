@@ -42,5 +42,6 @@ export const SITE = {
 } as const;
 
 /** The fold's closing strip: the level on the left, the year trail right. */
-export const CITY_LABEL = 'Level 01 · New York';
 export const CITY_YEARS = ['2021', '2023', '2025', 'now'] as const;
+export const CITY_LABEL = `Level 01 · ${SITE.location}`;
+export const CITY_ARIA_LABEL = `A pixel city timeline, ${CITY_YEARS[0]} to ${CITY_YEARS.at(-1)}`;

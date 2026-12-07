@@ -3,7 +3,7 @@ import {
 	CITY_FRIEZE_NARROW,
 	CITY_FRIEZE_WIDE,
 } from '@/components/icons/city-markup';
-import { CITY_LABEL, CITY_YEARS } from '@/content/site';
+import { CITY_ARIA_LABEL, CITY_LABEL, CITY_YEARS } from '@/content/site';
 import { cn } from '@/lib/utils';
 
 // The fold's city: the wide art above 520, the narrow art at and below it. The
@@ -12,13 +12,10 @@ import { cn } from '@/lib/utils';
 // the phone block in app/globals.css); the source order stays art then text.
 export function CityFrieze() {
 	return (
-		<section
-			className="city mt-auto"
-			aria-label="A pixel city timeline, 2021 to now"
-		>
+		<section className="city mt-auto" aria-label={CITY_ARIA_LABEL}>
 			<svg
 				aria-hidden="true"
-				className="city__art city__art--wide"
+				className="city__art city__art--wide print:hidden"
 				dangerouslySetInnerHTML={{ __html: CITY_FRIEZE_WIDE }}
 				focusable="false"
 				preserveAspectRatio="xMidYMax slice"
@@ -28,7 +25,7 @@ export function CityFrieze() {
 			/>
 			<svg
 				aria-hidden="true"
-				className="city__art city__art--narrow"
+				className="city__art city__art--narrow print:hidden"
 				dangerouslySetInnerHTML={{ __html: CITY_FRIEZE_NARROW }}
 				focusable="false"
 				preserveAspectRatio="xMidYMax slice"

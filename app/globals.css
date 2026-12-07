@@ -408,13 +408,21 @@
    scoped colour exception. */
 @layer components {
 	.city {
-		animation: city-rise 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
+		/* The copy fades in over 300ms first; the drawing rises once it has
+		   landed. Under reduced motion the delay is zeroed with the durations. */
+		animation: city-rise 500ms cubic-bezier(0.23, 1, 0.32, 1) 300ms both;
 	}
 
 	.city__art {
 		display: block;
 		width: 100%;
-		height: clamp(210px, 30vh, 300px);
+		/* Never shorter than the wide art's own 1920 by 300 aspect. Below that
+		   height `slice` scales to the width and cuts the top, taking the
+		   pennant and the story marks with it, so the box keeps the height the
+		   width needs. Above 861 the fold may grow past the viewport on a
+		   short-wide screen; the page scrolls and the island stays at the top.
+		   The phone clamp below 861 overrides this with its own height. */
+		height: max(clamp(210px, 30vh, 300px), calc(100vw * 300 / 1920));
 	}
 
 	/* The swap is inclusive at 520: the narrow art owns 520 and below, the wide
@@ -557,7 +565,7 @@
 
 	@media (max-height: 760px) {
 		.city__art {
-			height: 200px;
+			height: max(200px, calc(100vw * 300 / 1920));
 		}
 	}
 
@@ -567,7 +575,7 @@
 	   order stays art then text, the flex order flips the drawing. `max-[861px]`
 	   on the island matches below 861, so this is the inclusive 860. This block
 	   is after the compact rule on purpose: every docked size takes the phone
-	   art, and the 200px compact art stays above 861. */
+	   art, and the compact desktop art stays above 861. */
 	@media (max-width: 860px) {
 		.hero {
 			padding-bottom: calc(66px + env(safe-area-inset-bottom));
@@ -615,6 +623,53 @@
 	@media (max-width: 360px) {
 		.city__art {
 			height: 180px;
+		}
+	}
+
+	/* Short phones. At 700 or less the fold cannot hold the whole phone art and
+	   the 66px dock reserve, so the name, the deck and the art step down
+	   together and the city's foot moves above the dock. This block is last so
+	   it wins at every width at or below 860 on a short screen. */
+	@media (max-width: 860px) and (max-height: 700px) {
+		.hero #hero-title {
+			margin-top: 12px;
+		}
+
+		.hero .hero__deck {
+			margin-top: 8px;
+		}
+
+		.hero .hero__actions {
+			margin-top: 12px;
+		}
+
+		.city__art {
+			height: 150px;
+		}
+	}
+}
+
+/* The short-phone type steps. They live in the utilities layer and name
+   `.hero #hero-title` and `.hero .hero__deck` so they outrank the hero's own
+   `text-*` utilities by specificity, without a second arbitrary variant
+   fighting the compact `max-height: 760px` one. */
+@layer utilities {
+	@media (max-width: 860px) and (max-height: 700px) {
+		.hero #hero-title {
+			font-size: clamp(40px, 11vw, 44px);
+		}
+
+		.hero .hero__deck {
+			font-size: 16px;
+		}
+	}
+
+	/* A 320-wide phone at normal height: 58px bleeds 9.5px each side of the
+	   24px gutter, so the name drops to 52px. Height-scoped so the short-phone
+	   step above keeps 320x568 on the smaller name. */
+	@media (max-width: 340px) and (min-height: 701px) {
+		.hero #hero-title {
+			font-size: 52px;
 		}
 	}
 }
@@ -740,12 +795,13 @@
 	*::before,
 	*::after {
 		animation-duration: 0.01ms !important;
+		animation-delay: 0ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
-		/* Durations collapse to a single frame, but a surviving transition-delay
-		   would still stagger the three hero blocks by 0/60/120ms into three
-		   separate pops. Reset the delay so reduced motion is one immediate
-		   appearance, with no movement and no wait. */
+		/* Durations collapse to a single frame, but a surviving transition or
+		   animation delay would still stagger the hero blocks by 0/60/120ms and
+		   hold the city's 300ms rise. Reset both delays so reduced motion is
+		   one immediate appearance, with no movement and no wait. */
 		transition-delay: 0ms !important;
 		scroll-behavior: auto !important;
 	}

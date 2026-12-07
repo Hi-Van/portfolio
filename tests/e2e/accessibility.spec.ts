@@ -146,7 +146,7 @@ test('state: the theme button, the mobile switch and the menu trigger', async ({
 	await expect(switchControl).toHaveAccessibleName('Dark mode');
 });
 
-test('print: the island, hero actions and scene are dropped, text kept', async ({
+test('print: the island, hero actions and scenes are dropped, text kept', async ({
 	page,
 }) => {
 	await openAt(page, 1440, HEIGHT);
@@ -156,6 +156,13 @@ test('print: the island, hero actions and scene are dropped, text kept', async (
 	await expect(page.locator('header.top')).toBeHidden();
 	await expect(page.locator('.hero__actions')).toBeHidden();
 	await expect(page.locator('svg.foot__decor')).toBeHidden();
+	// The walker and the city are drawings, not copy: they leave with the
+	// scene, while the level strip and the footer text stay.
+	await expect(page.locator('svg.foot__walker')).toBeHidden();
+	await expect(page.locator('svg.city__art--wide')).toBeHidden();
+	await expect(page.locator('svg.city__art--narrow')).toBeHidden();
+	await expect(page.locator('.city__meta')).toBeVisible();
+	await expect(page.locator('.foot__who')).toBeVisible();
 	await expect(page.locator('main#main')).toBeVisible();
 });
 

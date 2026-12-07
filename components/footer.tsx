@@ -131,11 +131,12 @@ export function Footer() {
 			</div>
 			<FooterScene />
 			<svg
-				className="foot__walker"
+				className="foot__walker print:hidden"
 				viewBox="0 0 20 30"
 				width={20}
 				height={30}
 				aria-hidden="true"
+				focusable="false"
 				shapeRendering="crispEdges"
 				dangerouslySetInnerHTML={{ __html: CITY_WALKER }}
 			/>

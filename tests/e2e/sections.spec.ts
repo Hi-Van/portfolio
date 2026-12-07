@@ -167,8 +167,12 @@ test.describe('sections', () => {
 			page.locator('#about-title [data-icon="question-block"]')
 		).toHaveCount(1);
 		await expect(page.locator('#about-title')).toHaveText('About');
-		await expect(
-			page.getByRole('heading', { level: 2, name: 'About' })
-		).toHaveCount(1);
+		const about = page.getByRole('heading', {
+			level: 2,
+			name: 'About',
+			exact: true,
+		});
+		await expect(about).toHaveCount(1);
+		await expect(about).toHaveAccessibleName('About');
 	});
 });

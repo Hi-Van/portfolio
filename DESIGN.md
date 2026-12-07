@@ -159,8 +159,8 @@ components:
 
 A one-page portfolio for a software engineer, built as a document rather than an app. Warm paper `#fbfaf6`,
 ink-blue type, and measured numbers set in a pixel face. There is no sidebar and no card grid. The only
-illustrations are the pixel city frieze that closes the fold, the pixel footer scene, and a 16x16 mark in
-the nav.
+illustrations are the pixel city frieze that closes the fold and the pixel footer scene; the nav carries
+a 16x16 mark, and every other glyph is a package icon.
 
 `/ask/` is the second document and the one app-shaped surface: a chat page built from the same paper, type
 and tokens. It is recorded under Agent page.
@@ -296,7 +296,7 @@ the only thing separating a headline figure from a per-role figure.
 and in the hero. It is the one place the accent marks the person rather than a datum, and the name still reads
 with the colour removed.
 
-## City frieze
+### City frieze
 
 The fold closes on a pixel city drawn in ink. It is generated, not hand-authored, and it is the one
 illustration on the portfolio besides the footer scene. The section is labelled "A pixel city timeline,
@@ -324,17 +324,27 @@ illustration on the portfolio besides the footer scene. The section is labelled 
 - **The meta strip** under the art is real text, not part of the image: `Level 01 · New York` on the
   left; `2021`, `2023`, `2025`, `now` on the right, each pair joined by a 14 by 1 `--line-strong` rule
   and the last item marked with a 5px `--data` square. It is at least 34px tall, set at 10.5px
-  uppercase with 0.12em tracking in `--muted`, and closed by a `--line` hairline. At 520 and below the
-  middle years and their rules are dropped, so the trail reads `2021 — now`.
-- **Height.** `clamp(210px, 30vh, 300px)` above 861, and 200px when the viewport is 760 or shorter. At
-  860 and below it is `clamp(190px, 26vh, 220px)`, 190px at 520 and below, and 180px at 360 and below.
+  uppercase with 0.12em tracking in `--muted`, and separated from the art by a `--line` hairline:
+  above the strip on desktop, and on its lower edge on phones, where the strip moves above the art. At
+  520 and below the middle years and their rules are dropped, so the trail reads `2021 — now`.
+- **Height.** Above 861 the box is `max(clamp(210px, 30vh, 300px), 100vw * 300 / 1920)`: never
+  shorter than the wide art's own aspect, so `slice` cannot crop the pennant off the top on a wide or
+  short-wide screen. When the viewport is 760 or shorter it is `max(200px, 100vw * 300 / 1920)`. At
+  860 and below the width-preserving height gives way to the phone ramp:
+  `clamp(190px, 26vh, 220px)`, 190px at 520 and below, 180px at 360 and below, and 150px on a screen
+  `700px` or shorter.
 - **The phone dock.** At 860 and below the island docks and the hero reserves
-  `calc(66px + env(safe-area-inset-bottom))`, so the city's bottom edge sits on the dock's top edge.
-  The meta strip moves above the art with flex `order` while the source order stays art, then text.
-- **Motion.** One entrance and three loops. The frieze rises 8px over 500ms on first paint; the coins
-  bob 1px on a 7s loop; the pennant sways 1 degree on a 6s loop about its pole; two windows twinkle
-  between 0.45 and 1 on a 10s loop. No loop changes layout, and `prefers-reduced-motion` holds the
-  final frame.
+  `calc(66px + env(safe-area-inset-bottom))`, so the city's bottom edge meets the dock's top edge
+  wherever the fold fits; on a `700px`-or-shorter screen the name, deck and art step down to make it
+  fit. 320×568 is the exception: the copy and the 44px actions leave the fold taller than the viewport,
+  so the city scrolls under the dock. The meta strip moves above the art with flex `order` while the
+  source order stays art, then text.
+- **Motion.** One entrance and three loops. The frieze rises 8px over 500ms, 300ms after paint so the
+  copy's 300ms fade lands first; the coins bob 1px on a 7s loop; the pennant sways 1 degree on a 6s
+  loop about its pole; two windows twinkle between 0.45 and 1 on a 10s loop. No loop changes layout,
+  and `prefers-reduced-motion` holds the final frame with no delay.
+- **Print.** The art and the footer scene leave the page; their geometry is drawing, not copy. The
+  meta strip and the footer text print.
 
 ## Agent page
 

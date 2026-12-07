@@ -56,7 +56,9 @@
 }
 
 /* The frieze's walker, set on the scene's ground. It stands on the top of the
-   ground band (128 - 112 = 16) and is painted under the text like the scene. */
+   ground band (128 - 112 = 16) and is painted under the text like the scene.
+   The footer's 160px bottom padding keeps the meta block clear of the scene at
+   every width, so the walker stays on the ground on phones too. */
 .foot__walker {
 	position: absolute;
 	left: calc(var(--pad) + 18%);
@@ -66,9 +68,6 @@
 	pointer-events: none;
 	z-index: 0;
 }
-
-/* The footer's bottom padding keeps the meta block clear of the scene at
-   every width, so the walker stays on the ground on phones too. */
 
 /* Desktop: the level bleeds the footer box and is opaque exactly at the
    content column edges, so the visible weight is the column and the extra

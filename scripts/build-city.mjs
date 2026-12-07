@@ -409,6 +409,73 @@ function countTag(markup, tag) {
 	return (markup.match(new RegExp(`<${tag}\\b`, 'g')) ?? []).length;
 }
 
+const RECT =
+	/<rect class="[^"]*" x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)"\/>/g;
+const NOD_GROUP =
+	/<g data-nod="([^"]+)"(?: transform="translate\((-?[\d.]+) (-?[\d.]+)\)")?>([\s\S]*?)<\/g>/g;
+
+// The safe area the composition must keep: every story mark inside the x band
+// the crops cannot reach and below y 44, with the pennant's top exactly on 44.
+// A nod that drifts out of the band would survive the node budget and the
+// class guard and then vanish at a viewport, so this throws before writing.
+function inspectSafeArea(label, markup, { minX, maxX }) {
+	const seen = new Set();
+
+	for (const match of markup.matchAll(NOD_GROUP)) {
+		const nod = match[1];
+		const dx = Number(match[2] ?? 0);
+		const dy = Number(match[3] ?? 0);
+		const body = match[4];
+
+		seen.add(nod);
+
+		let left = Infinity;
+		let right = -Infinity;
+		let top = Infinity;
+		let rects = 0;
+
+		for (const rect of body.matchAll(RECT)) {
+			rects += 1;
+			const x = Number(rect[1]) + dx;
+			const y = Number(rect[2]) + dy;
+
+			left = Math.min(left, x);
+			right = Math.max(right, x + Number(rect[3]));
+			top = Math.min(top, y);
+		}
+
+		if (rects === 0) {
+			throw new Error(`${label}: the ${nod} nod holds no rects`);
+		}
+
+		if (left < minX || right > maxX) {
+			throw new Error(
+				`${label}: the ${nod} nod spans x ${left}..${right}, outside ${minX}..${maxX}`
+			);
+		}
+
+		if (top < 44) {
+			throw new Error(
+				`${label}: the ${nod} nod starts at y ${top}, above the 44 safe line`
+			);
+		}
+
+		if (nod === 'pennant' && top !== 44) {
+			throw new Error(
+				`${label}: the pennant starts at y ${top}, not exactly 44`
+			);
+		}
+	}
+
+	for (const nod of ['figure', 'pennant', 'pipe', 'coins', 'cloud', 'bush']) {
+		if (!seen.has(nod)) {
+			throw new Error(
+				`${label}: the safe-area check never saw the ${nod} nod`
+			);
+		}
+	}
+}
+
 function inspect(label, markup) {
 	if (/<svg\b|<symbol\b/i.test(markup)) {
 		throw new Error(`${label}: inner markup contains an svg or symbol`);
@@ -431,6 +498,14 @@ function inspect(label, markup) {
 			throw new Error(`${label}: missing the ${nod} nod`);
 		}
 	}
+
+	inspectSafeArea(
+		label,
+		markup,
+		label === 'frieze (wide)'
+			? { minX: 640, maxX: 1300 }
+			: { minX: 0, maxX: NARROW }
+	);
 }
 
 inspect('frieze (wide)', wideMarkup);

@@ -97,9 +97,10 @@ Composition, 1440×900, content column 1080:
   "Vanouphon" / "Sirisouk." — poster scale, not a header.
 - Deck at 19px, 54ch, with the `1&0` pixel chip.
 - Social cells and "See the work" at 44px.
-- The city frieze anchored to the fold's bottom edge, full-bleed, 30vh (`210px`–`300px`), with a 34px
-  meta strip below it. The strip is not a footer: it closes the fold with `Level 01 · New York` on the
-  left and `2021 — 2023 — 2025 — now` on the right, the last item marked with a 5px indigo square.
+- The city frieze anchored to the fold's bottom edge, full-bleed, 30vh (`210px`–`300px`) and never
+  shorter than the wide art's own 1920 by 300 aspect, with a meta strip at least 34px tall below it.
+  The strip is not a footer: it closes the fold with `Level 01 · New York` on the left and
+  `2021 — 2023 — 2025 — now` on the right, the last item marked with a 5px indigo square.
 
 The hero is a normal-flow `<section>` with `min-height: 100dvh`, not a fixed-height stage. It owns the
 first viewport; `ProofBand` follows it in normal flow, outside the hero. "Fits 1000×670" means the hero
@@ -107,10 +108,14 @@ box itself does not overflow the viewport (its bottom edge is at or above the vi
 still scrolls to the proof band. The fold test asserts that, plus no horizontal overflow — not a
 scroll-free document.
 
+Because the art box is never shorter than the width needs, the fold may be taller than the viewport on a
+wide or short-wide desktop (above 861). There the page scrolls and the island stays at the top; the fold
+is not required to fit every desktop height.
+
 At `max-height: 760px` the fold compacts: island 56px, name capped at 84px, deck to 17px, city to
-200px, and the top clearance is 92px above 861 (the fixed island's 76px bottom plus a 16px gap) or
-20px at/below 861, where the island is docked at the bottom. It must fit 1000×670 with no internal
-overflow.
+`max(200px, 100vw * 300 / 1920)`, and the top clearance is 92px above 861 (the fixed island's 76px
+bottom plus a 16px gap) or 20px at/below 861, where the island is docked at the bottom. It must fit
+`1000×670` with no internal overflow.
 
 ### 3. The city frieze
 
@@ -121,10 +126,13 @@ A new original illustration, not the footer scene stretched.
   520. This keeps the approved wide composition and stops the crop eating the figure and pennant.
 - The wide art keeps the approved 1440 composition in its central 1440 units and adds decorative
   skyline out to 1920, so a 1920-wide screen reveals more city instead of cropping the story.
-- `preserveAspectRatio="xMidYMax slice"`. In the wide art, everything that must survive a crop of the
-  top 30 units sits below `y=44`, every nod sits inside `x 640–1300`, and the tallest tower is capped at
-  `y=86` so the pennant can start at 44. In the narrow art, the same nodes are recomposed into 720
-  units. The skyline may crop; the story marks may not.
+- `preserveAspectRatio="xMidYMax slice"`. The art box is never shorter than the width's own height
+  (`100vw * 300 / 1920`), so the top never crops at a wide or short-wide size and the story marks keep
+  their frame. In the wide art, everything that must survive a crop of the top 30 units sits below
+  `y=44`, every nod sits inside `x 640–1300`, and the tallest tower is capped at `y=86` so the pennant
+  can start at 44. In the narrow art, the same nodes are recomposed into 720 units. The skyline may
+  crop; the story marks may not. `scripts/build-city.mjs` checks the safe area and throws before
+  writing a composition that breaks it.
 - A far skyline in a pale ink mix, a main skyline in mid and near mixes, a street with a dashed centre,
   trees, a lamp, and one tall tower carrying the pennant.
 - Lit windows in `--data` at low mix and `--assume` at warm mix, sparse (roughly one in six). Unlit
@@ -176,25 +184,33 @@ rejected, fall back to ink-only windows, ink coins, and a muted pennant; the com
 
 One authored moment, then quiet:
 
-- The frieze settles 8px upward over 500ms on first paint, after the hero copy's existing 300ms fade.
+- The frieze settles 8px upward over 500ms, 300ms after paint, so the hero copy's existing 300ms fade
+  lands first.
 - The three coins bob 1px on a 7s loop, the pennant sways 1° on a 6s loop, and two windows twinkle on a
   10s loop. They are barely perceptible and never move the layout.
 - No parallax. No scroll-linked transforms.
-- `prefers-reduced-motion`: everything static, no entrance offset, durations collapsed by the existing
-  global reset.
+- `prefers-reduced-motion`: everything static, no entrance offset, durations and delays collapsed by the
+  existing global reset.
 
 ### 7. Responsive
 
-- **861 and above:** island floats at the top; meta strip below the city; wide frieze.
+- **861 and above:** island floats at the top; meta strip below the city; wide frieze. The art box is
+  never shorter than the width needs, so a wide or short-wide screen grows the fold instead of cropping
+  the top; the page scrolls and the island stays at the top.
 - **860 and below** (the island's actual dock boundary): the island docks at the bottom, as it does today (56px bar, 10px offset). The hero
   reserves **66px** of bottom clearance and the meta strip moves **above** the frieze, so the dock never
-  covers text or art. The city's bottom edge sits on that clearance line, not under the dock. The
-  existing dock test still passes; add an assertion that the city's bottom is at or above the dock's top.
+  covers text or art. The city's bottom edge meets that clearance line, not the dock, wherever the fold
+  fits; the dock test asserts the city's bottom is at or above the dock's top at 390×844, 375×667 and
+  360×640.
 - **860:** city to 220px, meta strip may wrap to two lines, hero text stays centred.
 - **520:** narrow frieze, city to 190px; the meta strip drops the year trail to `2021 → now`. The
   figure, coins, pipe and pennant all survive in the narrow composition.
-- **320:** no horizontal overflow in either theme; the art drops to 180px so the fold still clears the
-  dock; the name may set at 44px and wrap to three lines.
+- **700 or shorter, 860 or narrower:** the short-phone step: the name to `clamp(40px, 11vw, 44px)`, the
+  deck to 16px, the art to 150px, the compact margins, the 20px top and the 66px reserve kept.
+- **320:** no horizontal overflow in either theme, and the name inside the gutter: 52px at normal
+  height, 40px on the short-phone step. The art is 180px, 150px on the short-phone step. At 320×568 the
+  badge, name, deck and two-row actions leave the fold taller than the viewport, so the city scrolls
+  under the dock; fitting it would mean dropping copy or cropping the pennant.
 - The name steps with the existing clamps; the 1080/860/520 type steps do not change.
 
 ### 8. Accessibility
@@ -204,6 +220,8 @@ One authored moment, then quiet:
 - The city is decorative; nothing in it is a control. The footer walker is not a link.
 - Focus order and wording do not change.
 - The entrance respects reduced motion; no motion carries meaning.
+- Print keeps the words: the island, the hero actions, the footer scene, the footer walker and both city
+  arts are `print:hidden`; the meta strip and the footer text print.
 - Contrast: re-run the token check and the e2e contrast assertions.
 
 ## Implementation shape
