@@ -445,7 +445,7 @@ git commit -m "feat: raise the footer scene and set the walker"
 
 - [ ] **Step 1: Update `DESIGN.md`**
 
-Add a **City frieze** section under Components: the two compositions, the safe area, the ink-mix classes, the wide/narrow swap, the meta strip, the motion loops, and the phone dock clearance. Add a **Whimsy** subsection under Do's and Don'ts with the inventory (pipe, coins, cloud/bush, cap, pennant, `?` block, "Level 01") and the rules: environmental, palette-native, max one per region, never labelled, no borrowed sprites. Amend the indigo rule with the scoped frieze exception (lit windows, pennant; coins use `--assume`), and update the paper value in the front matter prose. Add the `city-frieze`, `city-markup`, `build-city` and `question-block` rows to the relevant tables.
+Add a **City frieze** section under Components: the two compositions, the safe area, the ink-mix classes, the wide/narrow swap, the meta strip, the motion loops, and the phone dock clearance. Add a **Whimsy** subsection under Do's and Don'ts with the inventory (pipe, coins, cloud/bush, cap, pennant, `?` block, "Level 01") and the rules: environmental, palette-native, max one per region, never labelled, no borrowed sprites. Amend the indigo rule with the scoped frieze exception (lit windows, pennant; coins use `--assume`), and update the paper value in the front matter prose. Add the `city-frieze`, `city-markup`, `build-city` and `question-block` rows to the relevant tables. Also verify the card role added in Task 1: `colors.card: "#ffffff"`, `agent-fit-card` and `agent-composer` pointed at `{colors.card}`, and `check-tokens` mapping seven roles. Do not duplicate it; report it if it drifted.
 
 - [ ] **Step 2: Update `AGENTS.md`**
 
