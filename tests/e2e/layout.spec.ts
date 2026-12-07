@@ -361,7 +361,7 @@ test('focus: a 2px data ring at 3px, inset on the filled social run', async ({
 	expect(social.focusVisible).toBe(true);
 	expect(social.width).toBe('2px');
 	expect(social.offset).toBe('-3px');
-	expect(social.color).toBe('rgb(255, 255, 255)');
+	expect(social.color).toBe('rgb(251, 250, 246)');
 });
 
 test('focus: the ring follows the data token in dark mode', async ({
