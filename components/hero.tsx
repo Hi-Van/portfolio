@@ -18,7 +18,7 @@ export function Hero() {
 
 	return (
 		<section
-			className="hero relative flex min-h-[100dvh] flex-col pt-[116px] text-center max-[861px]:pt-[92px] [@media(max-height:760px)]:pt-5"
+			className="hero relative flex min-h-[100dvh] flex-col text-center"
 			aria-labelledby="hero-title"
 		>
 			<Shell as="div">
@@ -36,7 +36,7 @@ export function Hero() {
 
 				<h1
 					id="hero-title"
-					className="mx-auto mt-[26px] max-w-[16ch] font-pixel text-[clamp(58px,7.1vw,100px)] leading-[1.06] font-normal tracking-normal [font-variation-settings:normal] [@media(max-height:760px)]:text-[min(84px,clamp(58px,7.1vw,100px))]"
+					className="mx-auto max-w-[16ch] font-pixel text-[clamp(58px,7.1vw,100px)] leading-[1.06] font-normal tracking-normal [font-variation-settings:normal] [@media(max-height:760px)]:text-[min(84px,clamp(58px,7.1vw,100px))]"
 				>
 					{SITE.nameSegments.map((segment) =>
 						segment.mark ? (
@@ -53,7 +53,7 @@ export function Hero() {
 				</h1>
 
 				{/* ponytail: "Right now" is editorial. Edit it when the role changes. */}
-				<p className="hero__deck mx-auto mt-6 max-w-[54ch] text-lead text-copy max-[861px]:max-w-[46ch] [@media(max-height:760px)]:text-[17px] starting:opacity-0 starting:translate-y-2 transition-[opacity,translate] duration-300 ease-strong delay-[60ms]">
+				<p className="hero__deck mx-auto max-w-[54ch] text-lead text-copy max-[861px]:max-w-[46ch] [@media(max-height:760px)]:text-[17px] starting:opacity-0 starting:translate-y-2 transition-[opacity,translate] duration-300 ease-strong delay-[60ms]">
 					{'Human visualizing '}
 					<code className="rounded-secondary border border-line-strong bg-panel px-1.5 py-px font-pixel text-ink max-[861px]:text-[18px] max-[861px]:leading-[26.5px]">
 						1&amp;0
@@ -65,7 +65,7 @@ export function Hero() {
 					{'.'}
 				</p>
 
-				<div className="hero__actions mt-[30px] flex flex-wrap items-center justify-center gap-x-[14px] gap-y-3 max-[521px]:gap-x-3 max-[521px]:gap-y-2.5 print:hidden starting:opacity-0 starting:translate-y-2 transition-[opacity,translate] duration-300 ease-strong delay-[120ms]">
+				<div className="hero__actions flex flex-wrap items-center justify-center gap-x-[14px] gap-y-3 max-[521px]:gap-x-3 max-[521px]:gap-y-2.5 print:hidden starting:opacity-0 starting:translate-y-2 transition-[opacity,translate] duration-300 ease-strong delay-[120ms]">
 					{/* biome-ignore lint/a11y/useSemanticElements: the prototype's labelled link strip is a group, not a form fieldset */}
 					<div
 						className="socials socials--fill inline-flex rounded-control"

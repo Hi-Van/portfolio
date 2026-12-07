@@ -352,6 +352,59 @@
 	}
 }
 
+/* The fold's vertical rhythm. The fixed island is 60px tall at top 16 above
+   861, so its bottom edge is 76: the compact fold needs 92px there or the
+   badge lands underneath it. At and below 861 the island is docked at the
+   bottom, so the compact fold only needs 20px. The compact margins also
+   tighten so 1000 by 670 still holds the whole fold. */
+@layer components {
+	.hero {
+		padding-top: 116px;
+	}
+
+	.hero #hero-title {
+		margin-top: 26px;
+	}
+
+	.hero .hero__deck {
+		margin-top: 24px;
+	}
+
+	.hero .hero__actions {
+		margin-top: 30px;
+	}
+
+	@media (max-width: 860px) {
+		.hero {
+			padding-top: 92px;
+		}
+	}
+
+	@media (max-height: 760px) {
+		.hero {
+			padding-top: 20px;
+		}
+
+		.hero #hero-title {
+			margin-top: 16px;
+		}
+
+		.hero .hero__deck {
+			margin-top: 12px;
+		}
+
+		.hero .hero__actions {
+			margin-top: 16px;
+		}
+	}
+
+	@media (min-width: 861px) and (max-height: 760px) {
+		.hero {
+			padding-top: 92px;
+		}
+	}
+}
+
 /* The fold's city frieze. The art is generated; these are the only fill and
    motion rules it needs. Every mix is ink over paper, so both ramps read as
    the same drawing; the lit windows, the pennant and the coins are the one

@@ -187,6 +187,15 @@ test.describe('hero', () => {
 		expect(box).not.toBeNull();
 		if (!box) return;
 		expect(box.y + box.height).toBeLessThanOrEqual(671);
+
+		// The fixed island sits over the top of the page, so the compacted fold
+		// still has to keep the badge below it.
+		const eyebrow = await page.locator('.eyebrow').boundingBox();
+		const bar = await page.locator('header.top .bar').boundingBox();
+		expect(eyebrow && bar).toBeTruthy();
+		if (!eyebrow || !bar) return;
+		expect(eyebrow.y).toBeGreaterThanOrEqual(bar.y + bar.height + 8);
+
 		expect(
 			await page.evaluate(() => document.documentElement.scrollWidth)
 		).toBeLessThanOrEqual(1000);
