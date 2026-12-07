@@ -6,6 +6,7 @@ colors:
   primary: "#131a2b"
   secondary: "#2b3a8f"
   neutral: "#fbfaf6"
+  card: "#ffffff"
   text: "#303645"
   muted: "#5b6272"
   surface: "#f4f4f1"
@@ -141,14 +142,14 @@ components:
     textColor: "{colors.muted}"
     typography: "{typography.footer}"
   agent-composer:
-    backgroundColor: "{colors.neutral}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.primary}"
     rounded: "{rounded.control}"
     height: 44px
     padding: "0 20px"
     typography: "{typography.chat}"
   agent-fit-card:
-    backgroundColor: "{colors.neutral}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.text}"
     rounded: "{rounded.surface}"
     padding: "18px 20px 16px"
@@ -170,16 +171,19 @@ eyeballed.
 
 ## Colors
 
-Light theme is paper `#fbfaf6` and ink `#131a2b`. The page never uses a tinted background behind content; the
-only off-page surface is `--panel` `#f4f4f1`, and it appears on the hero badge and the inline code chip. On
-the badge it makes the stamp read as an object rather than another line of text.
+Light theme is warm paper `#fbfaf6` and ink `#131a2b`. Content sits directly on that paper; the one off-page
+surface is `--panel` `#f4f4f1`, and it appears on the hero badge and the inline code chip. On the badge it
+makes the stamp read as an object rather than another line of text.
 
 - **Primary (`#131a2b`):** body text at the top of the hierarchy, and the fill of the social cells and the
   skip link.
 - **Secondary (`#2b3a8f`):** indigo. It marks measured values (`832,000`, `28.1%`), the initials in the
   name, and the focus ring. On `/ask/` it carries the marks listed under Agent page. Nothing else may use
   it.
-- **Neutral (`#fbfaf6`):** the page and the ground under every control.
+- **Neutral (`#fbfaf6`):** the page ground. Most controls sit on it; the `/ask/` composer and fit card take
+  Card.
+- **Card (`#ffffff`):** the raised ground of the `/ask/` composer and fit card, one step above the warm
+  paper.
 - **Text (`#303645`):** running copy and nav links, one step off the ink so a heading always outranks it.
 - **Muted (`#5b6272`):** footer meta and secondary labels only.
 - **Surface (`#f4f4f1`):** the badge fill and the inline code chip.

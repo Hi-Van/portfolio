@@ -11,6 +11,7 @@ const roles = {
 	primary: '--ink',
 	secondary: '--data',
 	neutral: '--paper',
+	card: '--card',
 	text: '--body',
 	muted: '--muted',
 	surface: '--panel',
@@ -59,7 +60,7 @@ const spec = new Map();
 
 for (const line of colorsBlock[1].split('\n')) {
 	const match = line.match(
-		/^\s+(primary|secondary|neutral|text|muted|surface):\s*"?([^"\s]+)"?\s*$/
+		/^\s+(primary|secondary|neutral|card|text|muted|surface):\s*"?([^"\s]+)"?\s*$/
 	);
 
 	if (match) {
@@ -94,7 +95,7 @@ const mediaDarkTokens = tokensFrom(mediaDark);
 
 const mismatches = [];
 
-// The contract: the six roles DESIGN.md names must resolve in all three
+// The contract: the seven roles DESIGN.md names must resolve in all three
 // blocks, and the two dark ramps must agree token for token. A token that only
 // the light ramp declares and DESIGN.md does not name is outside the contract,
 // so it is not compared here.
@@ -149,5 +150,5 @@ if (darkProblems.length > 0) {
 	process.exit(1);
 }
 
-console.log('app/globals.css: 6 role colours match');
+console.log('app/globals.css: 7 role colours match');
 console.log('app/globals.css: both dark ramps agree');
