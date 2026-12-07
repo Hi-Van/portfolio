@@ -15,6 +15,7 @@ export function Work() {
 		>
 			<SectionHead
 				id="work-title"
+				index="03"
 				icon={
 					<Briefcase {...PIXEL_ICON_PROPS} className="text-subtle" />
 				}

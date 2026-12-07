@@ -139,4 +139,23 @@ test.describe('sections', () => {
 		const footer = await page.locator('a.foot__mail').getAttribute('href');
 		expect(hero).toBe(footer);
 	});
+
+	test('numbers the three sections and marks About with the block', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		await expect(
+			page.locator('[data-section="about-title"] .section__index')
+		).toHaveText('01');
+		await expect(
+			page.locator('[data-section="stack-title"] .section__index')
+		).toHaveText('02');
+		await expect(
+			page.locator('[data-section="work-title"] .section__index')
+		).toHaveText('03');
+		await expect(
+			page.locator('#about-title [data-icon="question-block"]')
+		).toHaveCount(1);
+		await expect(page.locator('#about-title')).toHaveText('About');
+	});
 });
