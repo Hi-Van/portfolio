@@ -7,7 +7,13 @@ import { Icon } from '@/components/icons';
  */
 export function QuestionBlock(props: SVGProps<SVGSVGElement>) {
 	return (
-		<Icon viewBox="0 0 20 20" data-icon="question-block" {...props}>
+		<Icon
+			viewBox="0 0 20 20"
+			data-icon="question-block"
+			width={20}
+			height={20}
+			{...props}
+		>
 			<path
 				d="M0 0h20v20H0zm1 1v18h18V1z"
 				fill="var(--line-strong)"

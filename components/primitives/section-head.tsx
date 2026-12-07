@@ -20,10 +20,10 @@ export function SectionHead({
 			data-section={id}
 			className="section__head flex items-baseline justify-between gap-6 border-b border-line-strong pb-[18px] max-[521px]:flex-col max-[521px]:gap-1.5"
 		>
-			<div className="section__title flex items-baseline gap-3">
+			<div className="section__title flex items-center gap-3">
 				<span
 					aria-hidden="true"
-					className="section__index font-pixel text-[18px] leading-none font-normal text-ink"
+					className="section__index translate-y-[-3px] font-pixel text-[18px] leading-none font-normal text-ink"
 				>
 					{index}
 				</span>
