@@ -108,7 +108,9 @@ still scrolls to the proof band. The fold test asserts that, plus no horizontal 
 scroll-free document.
 
 At `max-height: 760px` the fold compacts: island 56px, name capped at 84px, deck to 17px, city to
-200px, 20px top padding. It must fit 1000×670 with no internal overflow.
+200px, and the top clearance is 92px above 861 (the fixed island's 76px bottom plus a 16px gap) or
+20px at/below 861, where the island is docked at the bottom. It must fit 1000×670 with no internal
+overflow.
 
 ### 3. The city frieze
 

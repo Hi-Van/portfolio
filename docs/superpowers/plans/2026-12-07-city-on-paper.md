@@ -197,7 +197,7 @@ In `components/hero.tsx`, render `<section className="hero relative flex min-h-[
 
 The three loops are `city-bob` (1px, 7s), `city-sway` (1deg, 6s) and `city-twinkle` (opacity, 10s), applied to `[data-nod="coins"]`, `[data-nod="pennant"]` and `.c-twinkle`; the frieze enters with an 8px rise over 500ms. The global reduced-motion reset already collapses them; do not add a second guard.
 
-At `max-height: 760px` the hero compacts now, because this task's 1000×670 test requires it: art 200px, hero top padding 20px, name capped at 84px, deck 17px. Task 4 extends this to the phone dock; it does not introduce it.
+At `max-height: 760px` the hero compacts now, because this task's 1000×670 test requires it: art 200px, name capped at 84px, deck 17px, and top clearance 92px above 861 (the fixed island's 76px bottom plus a 16px gap) or 20px at/below 861, where the island is docked at the bottom. Task 4 extends this to the phone dock; it does not introduce it.
 
 - [ ] **Step 5: Re-run the hero tests**
 
@@ -245,6 +245,7 @@ test('clears the phone dock with the meta strip above the city', async ({ page }
 test('keeps every nod inside a 320 and a 520 viewport', async ({ page }) => {
   for (const width of [520, 320]) {
     await page.setViewportSize({ width, height: 844 });
+    await expect(page.locator('.city svg:visible')).toHaveCount(1);
     for (const nod of ['figure', 'pennant', 'pipe', 'coins']) {
       const box = await page.locator(`.city svg:visible [data-nod="${nod}"]`).boundingBox();
       expect(box, `${width} ${nod}`).not.toBeNull();
@@ -263,7 +264,7 @@ Expected: FAIL — the dock overlaps, the meta sits below the art, or a nod is c
 
 - [ ] **Step 3: Implement the responsive rules**
 
-In `app/globals.css`: `.city__art` height `clamp(210px, 30vh, 300px)`; at `max-width: 861px` the hero gets `padding-bottom: calc(66px + env(safe-area-inset-bottom))`, the city meta is placed before the art by flex `order`, and the art is `clamp(190px, 26vh, 220px)`; at `max-width: 520px` the art is `190px`. The wide SVG hides at 520 and the narrow shows. Keep the meta above the art at ≤861, below it above 861. At `max-height: 760px` the art is 200px and the hero top padding is 20px.
+In `app/globals.css`: `.city__art` height `clamp(210px, 30vh, 300px)`; at `max-width: 861px` the hero gets `padding-bottom: calc(66px + env(safe-area-inset-bottom))`, the city meta is placed before the art by flex `order`, and the art is `clamp(190px, 26vh, 220px)`; at `max-width: 520px` the art is `190px`. The wide SVG hides at 520 and the narrow shows. Keep the meta above the art at ≤861, below it above 861. The compact clearance from Task 3 stays: 92px above 861, 20px at/below 861; do not reintroduce a 20px top padding above 861.
 
 - [ ] **Step 4: Re-run and confirm**
 
@@ -447,7 +448,7 @@ git commit -m "feat: raise the footer scene and set the walker"
 
 - [ ] **Step 1: Update `DESIGN.md`**
 
-Add a **City frieze** section under Components: the two compositions, the safe area, the ink-mix classes, the wide/narrow swap, the meta strip, the motion loops, and the phone dock clearance. Add a **Whimsy** subsection under Do's and Don'ts with the inventory (pipe, coins, cloud/bush, cap, pennant, `?` block, "Level 01") and the rules: environmental, palette-native, max one per region, never labelled, no borrowed sprites. Amend the indigo rule with the scoped frieze exception (lit windows, pennant; coins use `--assume`), and update the paper value in the front matter prose. Add the `city-frieze`, `city-markup`, `build-city` and `question-block` rows to the relevant tables. Also verify the card role added in Task 1: `colors.card: "#ffffff"`, `agent-fit-card` and `agent-composer` pointed at `{colors.card}`, and `check-tokens` mapping seven roles. Do not duplicate it; report it if it drifted.
+Add a **City frieze** section under Components: the two compositions, the safe area, the ink-mix classes, the wide/narrow swap, the meta strip, the motion loops, and the phone dock clearance. Add a **Whimsy** subsection under Do's and Don'ts with the inventory (pipe, coins, cloud/bush, cap, pennant, `?` block, "Level 01") and the rules: environmental, palette-native, max one per region, never labelled, no borrowed sprites. Amend the indigo rule with the scoped frieze exception (lit windows, pennant; coins use `--assume`), and update the paper value in the front matter prose. Reconcile the display token: the hero now uses `clamp(58px, 7.1vw, 100px)` while `DESIGN.md` pins `fontSize: 68px` and `--text-display` / `text-display` is orphaned. Keep the token as the base with a documented hero override, or remove the orphan and update the typography entry; do not leave both claims standing. Add the `city-frieze`, `city-markup`, `build-city` and `question-block` rows to the relevant tables. Also verify the card role added in Task 1: `colors.card: "#ffffff"`, `agent-fit-card` and `agent-composer` pointed at `{colors.card}`, and `check-tokens` mapping seven roles. Do not duplicate it; report it if it drifted.
 
 - [ ] **Step 2: Update `AGENTS.md`**
 
