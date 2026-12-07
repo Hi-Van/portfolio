@@ -39,8 +39,10 @@ disagree about how much process a change gets, that file wins.
   ask page's client components. The reduced-motion and theme hooks are client-only.
 - Styling is Tailwind v4 utilities over CSS custom properties. `site.css` from the prototype is not
   imported and must not be.
-- Icons are package imports from Pixelarticons and Pxlkit. Only the nav mark and the footer scene are
-  inline SVG, generated from the prototype by `scripts/sync-art.mjs`.
+- Icons are package imports from Pixelarticons and Pxlkit. The nav mark, the footer scene, and the
+  city frieze are the only inline SVG art; the first two come from the prototype through
+  `scripts/sync-art.mjs`, the city from `scripts/build-city.mjs`. The `?` block is a hand-drawn UI
+  icon in the icon shell.
 
 ## Tree
 
@@ -53,8 +55,9 @@ disagree about how much process a change gets, that file wins.
 | `app/foot-scene.css` | the only component CSS: footer scene geometry, mask, and print rules |
 | `app/icon.png` | favicon |
 | `components/site-header.tsx` | brand, desktop nav, theme toggle, drawer menu, floating island |
-| `components/hero.tsx`, `proof-band.tsx` | hero and the measured band |
-| `components/about.tsx`, `stack.tsx`, `work.tsx`, `work-row.tsx` | the content sections |
+| `components/hero.tsx`, `proof-band.tsx` | the fold (badge, name, deck, actions, city frieze) and the measured band that follows it |
+| `components/city-frieze.tsx` | the fold's two generated compositions, the wide/narrow swap, and the `Level 01` meta strip |
+| `components/about.tsx`, `stack.tsx`, `work.tsx`, `work-row.tsx` | the content sections, their heads, and the current-role pennant |
 | `components/footer.tsx` | identity, links, credits, inline scene |
 | `components/clock.tsx` | New York time, 15 second tick, build-time reading passed in as `initial` |
 | `components/theme-toggle.tsx` | island icon button and phone switch row |
@@ -64,7 +67,9 @@ disagree about how much process a change gets, that file wins.
 | `components/ui/drawer.tsx` | generated base-nova drawer, locally edited for the radius, easing, handle, and scrim; only `Drawer`, `DrawerContent`, and `DrawerTitle` are exported, the unused generated parts are deleted, and `DrawerPortal`, `DrawerOverlay`, and `DrawerSwipeHandle` stay internal |
 | `components/ask/` | the voice page: `ask-page` (the stage), `orb` (the ink wrapper), `captions`, `panel` with `fit-card` and `figure-card`, `starters`, `prompt-dock` |
 | `components/ui/matrix-orb.tsx` | the vendored rare-ui orb canvas, locally edited for a `canvasClassName` prop, a reactive reduced-motion hook, and an `<output>` label |
-| `components/icons/` | base icon shell, generated nav mark and footer scene, and the library glyphs imported at their call sites |
+| `components/icons/` | base icon shell, generated nav mark, footer scene, and city frieze, and the library glyphs imported at their call sites |
+| `components/icons/question-block.tsx` | the 20px `?` block: a hairline square around a pixel question mark, a UI icon rather than generated art |
+| `components/icons/city-markup.ts` | generated frieze, walker, and pennant markup; never edit it by hand |
 | `components/primitives/` | section head and shell |
 | `content/` | `site`, `about`, `stack`, `work`, and `ask`: repeated structured copy, section notes, labels, and the starters |
 | `docs/superpowers/plans/` | the plans: one dated implementation plan per change; the specs, where one was saved, live under `docs/superpowers/specs/` |
@@ -74,9 +79,10 @@ disagree about how much process a change gets, that file wins.
 | `worker/` | the Cloudflare Worker: `src/index.ts` handler, URL guard, corpus, model adapter, prompt, CORS, rate limit, `wrangler.toml`, vitest tests |
 | `plans/` | the animation plan store: four self-contained motion plans, kept as a record rather than as live specs |
 | `scripts/check.mjs` | the gate: lint, build, site typecheck, worker typecheck, worker tests, tokens, artifacts, chromium; `--no-e2e` skips the browser suite; stops at the first failure |
-| `scripts/check-tokens.mjs` | six role colours: `DESIGN.md` against `app/globals.css`, plus both dark ramps |
+| `scripts/check-tokens.mjs` | seven role colours: `DESIGN.md` against `app/globals.css`, plus both dark ramps |
 | `scripts/check-artifacts.mjs` | generated art structure, allowed icon imports, favicon, both built documents |
-| `scripts/sync-art.mjs` | regenerates the two inline art modules from the prototype `index.html` |
+| `scripts/sync-art.mjs` | regenerates the nav mark and footer scene modules from the prototype `index.html` |
+| `scripts/build-city.mjs` | deterministically regenerates `components/icons/city-markup.ts`: the wide and narrow friezes, the walker, and the pennant |
 | `tests/e2e/` | `smoke`, `hero`, `sections`, `footer`, `theme`, `navigation`, `layout`, `network`, `accessibility`, `ask.spec.ts`, `ask-fixtures.ts`, `helpers` |
 | `licenses/` | Pixelarticons, Pxlkit, Geist Pixel OFL, Instrument Sans OFL |
 | `assets/` | prototype provenance: `scene/foot-decor.svg`, `swords-v-16.svg`, `swords-v-16.png`, `icons/ICONS.txt` |
@@ -131,6 +137,20 @@ Break one of these and the change is wrong even if it looks right.
 - **Two documents.** `/` carries the five regions in the order hero, about, stack, work, footer; nav
   order is About, Stack, Work, and the footer repeats those plus back to top. `/ask/` carries the voice
   stage and no footer.
+- **The fold is a normal-flow hero.** `min-height: 100dvh`; the badge, name, deck and actions sit in
+  the content column and the city frieze is pinned to the fold's foot by `mt-auto`, closed by a meta
+  strip at least 34px tall. `ProofBand` follows the hero in normal flow, outside it. "Fits 1000×670"
+  means the hero box ends at or above the viewport bottom, not that the document stops scrolling. The
+  art box is never shorter than its 1920 by 300 width needs, so `slice` cannot crop the top: above 861
+  the fold may grow past the viewport on a wide or short-wide screen, and the page scrolls with the
+  island at the top. At 860 and below the island docks and the hero reserves
+  `calc(66px + env(safe-area-inset-bottom))`, with the meta strip above the art, so the city's bottom
+  edge meets the dock's top edge wherever the fold fits. At `max-height: 700` the name, the deck and
+  the art step down. At 320×568 the badge, the name, the deck and the two-row actions leave the fold
+  taller than the viewport, so the city scrolls under the dock there; that is the one size the fold
+  cannot reach without dropping copy or cropping the pennant.
+- **Print keeps the words.** The island, the hero actions, the footer scene, the footer walker and both
+  city arts are `print:hidden`; the city's meta strip and the footer text still print.
 - **The Worker is the only server.** The static export stays static: no Next route handler, no
   `output: "server"`, no server action. `worker/` deploys separately and answers `POST /ask` and
   `OPTIONS /ask` only.
@@ -147,17 +167,22 @@ Break one of these and the change is wrong even if it looks right.
 - **Pixel type** is never below 18px, never has negative tracking, and never exceeds weight 400. Keep
   `font-synthesis: none` on pixel text.
 - **Indigo `#2b3a8f`** marks measured values, the highlighted initials, and the focus ring. It is not a
-  decorative accent. The one scoped exception is `/ask/`, where `--data` also marks the fit score, the
-  sources and evidence links, the follow-up arrows, and the thinking dot; see `DESIGN.md` under Agent
-  page.
+  decorative accent. There are two scoped exceptions. On `/ask/`, `--data` also marks the fit score,
+  the sources and evidence links, the follow-up arrows, and the thinking dot. In the city frieze it
+  lights the windows and colours the pennant, while the warm windows, the twinkle and the coins take
+  `--assume`, and the work row repeats the frieze's pennant beside the current role. See `DESIGN.md`
+  under Agent page and City frieze.
 - **Radii:** controls 8px, chips 7px, the island 10px, the switch track 6px, the fit card 14px.
   Controls are never pills. The switch thumb stays round because the prototype's thumb is round. The
   14px surface radius appears on the panel card alone.
 - **Dark mode is a second token ramp**, not an inversion. Keep three declarations: `[data-theme="dark"]`,
   `@media (prefers-color-scheme: dark)` scoped to `:root:not([data-theme="light"])`, and the repeated
   ramp inside that query. An explicit light choice on a dark OS stays light.
-- **No sprite.** Do not hand-inline an icon sheet. The nav mark and footer scene are the only inline
-  SVG art, and they come from `scripts/sync-art.mjs`.
+- **No sprite.** Do not hand-inline an icon sheet. The nav mark, the footer scene, and the city frieze
+  are the only inline SVG art. The nav mark and footer scene come from `scripts/sync-art.mjs`; the
+  frieze, its walker, and the pennant come from `scripts/build-city.mjs`. Never edit a generated module
+  by hand. The `?` block is a UI icon drawn in the icon shell at
+  `components/icons/question-block.tsx`, not generated art.
 - **Copy has one home.** Repeated structured copy lives in `content/` as typed modules. Prose rendered
   once lives in its component, except a section's single note or label, which stays in `content/`
   beside the data it heads. Do not move a one-off paragraph into `content/`, or a repeated list into a
@@ -188,7 +213,8 @@ Break one of these and the change is wrong even if it looks right.
 | menu and island behaviour | `components/site-header.tsx` |
 | the switch or icon button | `components/theme-toggle.tsx`, `components/ui/switch.tsx`, `components/ui/button.tsx` |
 | the nav mark or footer scene | the prototype, then `node scripts/sync-art.mjs`; never edit the generated modules by hand |
-| an icon | import it from `pixelarticons/react` or the `@pxlkit/*` package in the component that renders it; `components/icons/index.tsx` is only the shell for custom SVG |
+| the city frieze, its walker, or its pennant | `scripts/build-city.mjs`, then `node scripts/build-city.mjs`; never edit `components/icons/city-markup.ts` by hand |
+| an icon | import it from `pixelarticons/react` or the `@pxlkit/*` package in the component that renders it; `components/icons/index.tsx` is only the shell for custom SVG, as `question-block.tsx` uses it |
 | what the gate checks | `scripts/check.mjs`, `scripts/check-tokens.mjs`, `scripts/check-artifacts.mjs` |
 | deployment and the custom domain | `.github/workflows/check.yml`, `.github/workflows/ask-worker.yml`, `public/CNAME` |
 | why something is the way it is | append to `MANIFEST.txt`; do not rewrite the existing record |
@@ -375,3 +401,29 @@ own `<output>` label is now the single status readout, built as `phase · note`,
 `speaking` and `responding` plus the clause all survive. The vendored file also carries a reactive
 reduced-motion hook, because the setting can change while the page is open. `npm run check` passes with
 56 Chromium tests for `/ask/`, and the same 56 per engine pass on Firefox and WebKit.
+
+On 2026-12-07, the city-on-paper pass landed on `feat/city-on-paper`. The light paper warmed to `#fbfaf6`;
+the hero became a normal-flow `100dvh` fold closing on a generated pixel city frieze with a `Level 01 ·
+New York` meta strip; the proof band moved directly after the hero; at 860 and below the meta strip moved
+above the art and the hero reserved the docked island's 66px; the section heads took `01`, `02`, `03`
+indices and About a `?` block; the current role took the frieze's pennant; the footer scene was raised
+to full contrast with the frieze's walker on its ground. `components/icons/city-markup.ts` is generated by
+`scripts/build-city.mjs` (wide and narrow friezes, walker, pennant), and the frieze is the portfolio's
+second scoped colour exception. `npm run lint:design` reports 0 errors and 0 warnings; `npm run check`
+passes lint, build, site typecheck, worker typecheck, 233 worker tests in 8 files, tokens, artifacts, and
+all 165 Chromium tests; `npm run test:browsers` passes 330 on Firefox (165) and WebKit (165) with no
+skips.
+
+On 2026-12-07, the final review's fix wave closed the crop, the print leak and the short-phone fold.
+Above 861 the art box is now `max(clamp(210px, 30vh, 300px), 100vw * 300 / 1920)` and the compact box
+`max(200px, 100vw * 300 / 1920)`, so `slice` can no longer cut the pennant and the story marks on a wide
+or short-wide screen; the fold may grow past the viewport there and the page scrolls with the island at
+the top. At 860 and below, on a screen 700 or shorter, the fold compacts further: name
+`clamp(40px, 11vw, 44px)`, deck 16px, art 150px, tighter margins, and 320-wide phones at normal height
+take a 52px name inside the gutter. The city, the footer scene and the footer walker are
+`print:hidden`, while the meta strip and the footer text print. `scripts/build-city.mjs` now refuses to
+write a composition whose nods leave `x 640–1300`, drop above `y 44`, or move the pennant off 44, and
+`scripts/check-artifacts.mjs` allowlists the 18 `c-*` classes and rejects any `fill` or `style` attribute
+in the generated art. The city's aria label and level label are built from `CITY_YEARS` and
+`SITE.location`. The one residual is 320×568: the copy and the two-row actions leave the fold 81px
+taller than the viewport, so the city scrolls under the dock there; every other measured size clears it.

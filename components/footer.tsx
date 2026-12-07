@@ -1,6 +1,7 @@
 import { PxlKitIcon } from '@pxlkit/core';
 import { User } from '@pxlkit/social';
 import { Robot } from '@pxlkit/ui';
+import { CITY_WALKER } from '@/components/icons/city-markup';
 import { FooterScene } from '@/components/icons/footer-scene';
 import { PulsingHeart } from '@/components/icons/pulsing-heart';
 import { Shell } from '@/components/primitives/shell';
@@ -129,6 +130,16 @@ export function Footer() {
 				</span>
 			</div>
 			<FooterScene />
+			<svg
+				className="foot__walker print:hidden"
+				viewBox="0 0 20 30"
+				width={20}
+				height={30}
+				aria-hidden="true"
+				focusable="false"
+				shapeRendering="crispEdges"
+				dangerouslySetInnerHTML={{ __html: CITY_WALKER }}
+			/>
 		</Shell>
 	);
 }

@@ -13,6 +13,7 @@ export type WorkRowData = {
 	icon: ComponentType<SVGProps<SVGSVGElement>>;
 	title: string;
 	dates: string;
+	current?: boolean;
 	items: { figure?: string; figureLabel?: string; text: string }[];
 };
 
@@ -27,6 +28,7 @@ export const WORK_ROWS: WorkRowData[] = [
 		icon: Blocks,
 		title: 'Software Engineer II, Growth',
 		dates: 'Jun 2025 to now',
+		current: true,
 		items: [
 			{
 				figure: '28.1%',

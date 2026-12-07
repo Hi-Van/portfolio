@@ -14,6 +14,7 @@ export function Stack() {
 		>
 			<SectionHead
 				id="stack-title"
+				index="02"
 				icon={<Tools {...PIXEL_ICON_PROPS} className="text-subtle" />}
 				label="Stack"
 				note={STACK_NOTE}

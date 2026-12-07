@@ -109,6 +109,10 @@ test.describe('hero', () => {
 	test('applies the hero type scale and the band figure colour', async ({
 		page,
 	}) => {
+		// The default 720px height triggers the short-height compaction, so
+		// read the poster scale at a taller viewport.
+		await page.setViewportSize({ width: 1280, height: 900 });
+
 		const scale = await page.evaluate(() => {
 			const heading = document.querySelector('#hero-title');
 			const deck = document.querySelector('.hero__deck');
@@ -149,7 +153,7 @@ test.describe('hero', () => {
 			return;
 		}
 
-		expect(scale.display).toBe(68);
+		expect(scale.display).toBeCloseTo(90.88, 0);
 		expect(scale.displayLine / scale.display).toBeCloseTo(1.06, 2);
 		expect(scale.deck).toBe(19);
 		expect(scale.deckLine / scale.deck).toBeCloseTo(1.56, 2);
@@ -158,6 +162,252 @@ test.describe('hero', () => {
 		expect(scale.gapColumn).toBe(14);
 		expect(scale.figure).toBe(40);
 		expect(scale.figureColor).toBe(scale.dataColor);
+	});
+
+	test('closes the fold with the city frieze and the level strip', async ({
+		page,
+	}) => {
+		const city = page.locator('.city');
+		await expect(city).toHaveCount(1);
+		await expect(city).toHaveAttribute(
+			'aria-label',
+			'A pixel city timeline, 2021 to now'
+		);
+		await expect(city.locator('svg[aria-hidden="true"]')).toHaveCount(2);
+		await expect(page.locator('.city__meta')).toContainText(
+			'Level 01 · New York'
+		);
+		await expect(page.locator('.city__meta')).toContainText('2021');
+		await expect(page.locator('.city__meta')).toContainText('now');
+	});
+
+	test('fits the fold in a 1000 by 670 viewport', async ({ page }) => {
+		await page.setViewportSize({ width: 1000, height: 670 });
+		const box = await page.locator('.hero').boundingBox();
+		expect(box).not.toBeNull();
+		if (!box) return;
+		expect(box.y + box.height).toBeLessThanOrEqual(671);
+
+		// The fixed island sits over the top of the page, so the compacted fold
+		// still has to keep the badge below it.
+		const eyebrow = await page.locator('.eyebrow').boundingBox();
+		const bar = await page.locator('header.top .bar').boundingBox();
+		expect(eyebrow && bar).toBeTruthy();
+		if (!eyebrow || !bar) return;
+		expect(eyebrow.y).toBeGreaterThanOrEqual(bar.y + bar.height + 8);
+
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth)
+		).toBeLessThanOrEqual(1000);
+	});
+
+	test('starts the proof band after the fold', async ({ page }) => {
+		const hero = await page.locator('.hero').boundingBox();
+		const proof = await page.locator('.proof').boundingBox();
+		expect(hero && proof).toBeTruthy();
+		if (!hero || !proof) return;
+		expect(proof.y).toBeGreaterThanOrEqual(hero.y + hero.height - 1);
+	});
+
+	test('clears the phone dock with the meta strip above the city', async ({
+		page,
+	}) => {
+		// The frieze rises 8px over 500ms, a third of a second after paint; the
+		// box is only at its resting place once that entrance has finished.
+		await page.locator('.city').evaluate(async (element) => {
+			await Promise.all(
+				element.getAnimations().map((animation) => animation.finished)
+			);
+		});
+
+		for (const [width, height] of [
+			[390, 844],
+			[375, 667],
+			[360, 640],
+		]) {
+			await page.setViewportSize({ width, height });
+			const city = await page.locator('.city').boundingBox();
+			const art = await page.locator('.city svg:visible').boundingBox();
+			const bar = await page.locator('header.top .bar').boundingBox();
+			const meta = await page.locator('.city__meta').boundingBox();
+			expect(city && art && bar && meta, `${width}`).toBeTruthy();
+			if (!city || !art || !bar || !meta) continue;
+			expect(
+				city.y + city.height,
+				`${width} city foot`
+			).toBeLessThanOrEqual(bar.y + 1);
+			expect(meta.y, `${width} meta above art`).toBeLessThan(art.y);
+		}
+	});
+
+	test('compacts the short phone fold as far as the content allows', async ({
+		page,
+	}) => {
+		// 320x568 is the one size the fold cannot reach: the badge, name, deck
+		// and two-row actions already need 499px, so the meta and a 150px art
+		// put the city's foot at 583 under a bar at 502. The short-phone step
+		// still pulls the fold from 734 to 649 and keeps the strip above the
+		// art; this pins both, so the step cannot silently regress.
+		await page.setViewportSize({ width: 320, height: 568 });
+
+		const state = await page.evaluate(() => {
+			const hero = document.querySelector('.hero');
+			const meta = document.querySelector('.city__meta');
+			const heading = document.querySelector('#hero-title');
+			const deck = document.querySelector('.hero__deck');
+			const art = Array.from(
+				document.querySelectorAll('.city__art')
+			).find((element) => getComputedStyle(element).display !== 'none');
+
+			if (!hero || !meta || !heading || !deck || !art) return null;
+
+			return {
+				hero: Math.round(hero.getBoundingClientRect().height),
+				title: getComputedStyle(heading).fontSize,
+				deck: getComputedStyle(deck).fontSize,
+				art: Math.round(art.getBoundingClientRect().height),
+				metaY: meta.getBoundingClientRect().top,
+				artY: art.getBoundingClientRect().top,
+			};
+		});
+
+		expect(state).not.toBeNull();
+		if (!state) return;
+		expect(state.title).toBe('40px');
+		expect(state.deck).toBe('16px');
+		expect(state.art).toBe(150);
+		expect(state.hero).toBeLessThanOrEqual(650);
+		expect(state.metaY, 'meta above art').toBeLessThan(state.artY);
+	});
+
+	test('holds the 320 name inside the gutter at normal height', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 320, height: 844 });
+
+		const state = await page.evaluate(() => {
+			const heading = document.querySelector('#hero-title');
+
+			if (!(heading instanceof HTMLElement)) return null;
+
+			return {
+				fontSize: getComputedStyle(heading).fontSize,
+				scrollWidth: heading.scrollWidth,
+				clientWidth: heading.clientWidth,
+				rootScroll: document.documentElement.scrollWidth,
+				rootClient: document.documentElement.clientWidth,
+			};
+		});
+
+		expect(state).not.toBeNull();
+		if (!state) return;
+		expect(state.fontSize).toBe('52px');
+		expect(state.scrollWidth).toBeLessThanOrEqual(state.clientWidth);
+		expect(state.rootScroll).toBeLessThanOrEqual(state.rootClient);
+	});
+
+	test('keeps every story mark inside the visible art', async ({ page }) => {
+		// The wide art is 1920 by 300, so `slice` crops its top whenever the
+		// width-driven scale exceeds the box height. The box height keeps the
+		// width's height above 520, so no size may lose the story: 320 and 520
+		// take the narrow art, the rest the wide one, including the wide and
+		// short-wide sizes that used to cut the pennant.
+		for (const [width, height] of [
+			[320, 844],
+			[520, 844],
+			[1440, 900],
+			[1920, 900],
+			[2560, 1440],
+			[1536, 700],
+		]) {
+			await page.setViewportSize({ width, height });
+			await expect(
+				page.locator('.city svg:visible'),
+				`${width}x${height}`
+			).toHaveCount(1);
+
+			const art = await page.locator('.city svg:visible').boundingBox();
+			expect(art, `${width}x${height} art`).not.toBeNull();
+			if (!art) continue;
+
+			for (const nod of ['figure', 'pennant', 'pipe', 'coins']) {
+				const box = await page
+					.locator(`.city svg:visible [data-nod="${nod}"]`)
+					.boundingBox();
+				expect(box, `${width}x${height} ${nod}`).not.toBeNull();
+				if (!box) continue;
+				expect(
+					box.x,
+					`${width}x${height} ${nod} left`
+				).toBeGreaterThanOrEqual(art.x - 0.5);
+				expect(
+					box.x + box.width,
+					`${width}x${height} ${nod} right`
+				).toBeLessThanOrEqual(art.x + art.width + 0.5);
+				expect(
+					box.y,
+					`${width}x${height} ${nod} top`
+				).toBeGreaterThanOrEqual(art.y - 0.5);
+				expect(
+					box.y + box.height,
+					`${width}x${height} ${nod} bottom`
+				).toBeLessThanOrEqual(art.y + art.height + 0.5);
+			}
+		}
+	});
+
+	test('keeps the island at the top and the strip below the art at 861', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 861, height: 900 });
+
+		const hero = await page
+			.locator('.hero')
+			.evaluate((element) => getComputedStyle(element).paddingBottom);
+		const bar = await page.locator('header.top .bar').boundingBox();
+		const art = await page.locator('.city svg:visible').boundingBox();
+		const meta = await page.locator('.city__meta').boundingBox();
+		const innerHeight = await page.evaluate(() => window.innerHeight);
+
+		expect(hero).toBe('0px');
+		expect(bar).not.toBeNull();
+		if (!bar) return;
+		expect(Math.round(bar.y), 'the island stays at the top').toBe(16);
+		expect(
+			innerHeight - (bar.y + bar.height),
+			'the island is not docked'
+		).toBeGreaterThan(100);
+		expect(art && meta).toBeTruthy();
+		if (!art || !meta) return;
+		expect(meta.y, 'the strip sits below the art').toBeGreaterThanOrEqual(
+			art.y + art.height - 1
+		);
+	});
+
+	test('caps the compact name and the compact art at 1440 by 700', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 700 });
+
+		const state = await page.evaluate(() => {
+			const heading = document.querySelector('#hero-title');
+			const art = Array.from(
+				document.querySelectorAll('.city__art')
+			).find((element) => getComputedStyle(element).display !== 'none');
+
+			if (!heading || !art) return null;
+
+			return {
+				title: getComputedStyle(heading).fontSize,
+				art: getComputedStyle(art).height,
+			};
+		});
+
+		expect(state).not.toBeNull();
+		if (!state) return;
+		expect(state.title).toBe('84px');
+		// max(200px, 1440 * 300 / 1920) = max(200px, 225px)
+		expect(state.art).toBe('225px');
 	});
 });
 

@@ -139,4 +139,40 @@ test.describe('sections', () => {
 		const footer = await page.locator('a.foot__mail').getAttribute('href');
 		expect(hero).toBe(footer);
 	});
+
+	test('marks exactly one current role with the pennant', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		await expect(page.locator('[data-current="true"]')).toHaveCount(1);
+		const row = page.locator('[data-current="true"]');
+		await expect(row).toContainText('Atlassian');
+		await expect(row.locator('.row__now')).toHaveCount(1);
+	});
+
+	test('numbers the three sections and marks About with the block', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		await expect(
+			page.locator('[data-section="about-title"] .section__index')
+		).toHaveText('01');
+		await expect(
+			page.locator('[data-section="stack-title"] .section__index')
+		).toHaveText('02');
+		await expect(
+			page.locator('[data-section="work-title"] .section__index')
+		).toHaveText('03');
+		await expect(
+			page.locator('#about-title [data-icon="question-block"]')
+		).toHaveCount(1);
+		await expect(page.locator('#about-title')).toHaveText('About');
+		const about = page.getByRole('heading', {
+			level: 2,
+			name: 'About',
+			exact: true,
+		});
+		await expect(about).toHaveCount(1);
+		await expect(about).toHaveAccessibleName('About');
+	});
 });

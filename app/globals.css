@@ -101,7 +101,7 @@
 }
 
 :root {
-	--paper: #ffffff;
+	--paper: #fbfaf6;
 	--panel: #f4f4f1;
 	--card: #ffffff;
 	--ink: #131a2b;
@@ -213,7 +213,6 @@
 
 @media (max-width: 1080px) {
 	:root {
-		--t-display: 58px;
 		--t-h2: 30px;
 		--t-num: 34px;
 	}
@@ -222,7 +221,6 @@
 @media (max-width: 860px) {
 	:root {
 		--pad: 24px;
-		--t-display: 46px;
 		--t-lead: 17px;
 		--section: 92px;
 	}
@@ -237,7 +235,6 @@
 
 @media (max-width: 520px) {
 	:root {
-		--t-display: 38px;
 		--t-num: 30px;
 	}
 }
@@ -352,6 +349,374 @@
 	}
 }
 
+/* The fold's vertical rhythm. The fixed island is 60px tall at top 16 above
+   861, so its bottom edge is 76: the compact fold needs 92px there or the
+   badge lands underneath it. At and below 861 the island is docked at the
+   bottom, so the compact fold only needs 20px. The compact margins also
+   tighten so 1000 by 670 still holds the whole fold. */
+@layer components {
+	.hero {
+		padding-top: 116px;
+	}
+
+	.hero #hero-title {
+		margin-top: 26px;
+	}
+
+	.hero .hero__deck {
+		margin-top: 24px;
+	}
+
+	.hero .hero__actions {
+		margin-top: 30px;
+	}
+
+	@media (max-width: 860px) {
+		.hero {
+			padding-top: 92px;
+		}
+	}
+
+	@media (max-height: 760px) {
+		.hero {
+			padding-top: 20px;
+		}
+
+		.hero #hero-title {
+			margin-top: 16px;
+		}
+
+		.hero .hero__deck {
+			margin-top: 12px;
+		}
+
+		.hero .hero__actions {
+			margin-top: 16px;
+		}
+	}
+
+	@media (min-width: 861px) and (max-height: 760px) {
+		.hero {
+			padding-top: 92px;
+		}
+	}
+}
+
+/* The fold's city frieze. The art is generated; these are the only fill and
+   motion rules it needs. Every mix is ink over paper, so both ramps read as
+   the same drawing; the lit windows, the pennant and the coins are the one
+   scoped colour exception. */
+@layer components {
+	.city {
+		/* The copy fades in over 300ms first; the drawing rises once it has
+		   landed. Under reduced motion the delay is zeroed with the durations. */
+		animation: city-rise 500ms cubic-bezier(0.23, 1, 0.32, 1) 300ms both;
+	}
+
+	.city__art {
+		display: block;
+		width: 100%;
+		/* Never shorter than the wide art's own 1920 by 300 aspect. Below that
+		   height `slice` scales to the width and cuts the top, taking the
+		   pennant and the story marks with it, so the box keeps the height the
+		   width needs. Above 861 the fold may grow past the viewport on a
+		   short-wide screen; the page scrolls and the island stays at the top.
+		   The phone clamp below 861 overrides this with its own height. */
+		height: max(clamp(210px, 30vh, 300px), calc(100vw * 300 / 1920));
+	}
+
+	/* The swap is inclusive at 520: the narrow art owns 520 and below, the wide
+	   art owns 521 and up. Tailwind's `max-*` variants are exclusive, so this
+	   pair is authored here rather than as a pair of utilities. */
+	.city__art--narrow {
+		display: none;
+	}
+
+	.city__meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		min-height: 34px;
+		padding: 9px clamp(20px, 2.2vw, 32px) 11px;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 10.5px;
+		font-weight: 500;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.city__years {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.city__rule {
+		width: 14px;
+		height: 1px;
+		background: var(--line-strong);
+	}
+
+	.city__year--now {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	.city__year--now::before {
+		content: "";
+		width: 5px;
+		height: 5px;
+		background: var(--data);
+	}
+
+	.c-far {
+		fill: color-mix(in srgb, var(--ink) 8%, var(--paper));
+	}
+
+	.c-mid {
+		fill: color-mix(in srgb, var(--ink) 18%, var(--paper));
+	}
+
+	.c-near {
+		fill: color-mix(in srgb, var(--ink) 30%, var(--paper));
+	}
+
+	.c-top {
+		fill: color-mix(in srgb, var(--ink) 46%, var(--paper));
+	}
+
+	.c-window {
+		fill: color-mix(in srgb, var(--data) 55%, var(--paper));
+	}
+
+	.c-window-warm {
+		fill: color-mix(in srgb, var(--assume) 60%, var(--paper));
+	}
+
+	.c-twinkle {
+		fill: color-mix(in srgb, var(--assume) 60%, var(--paper));
+	}
+
+	.c-street {
+		fill: color-mix(in srgb, var(--ink) 22%, var(--paper));
+	}
+
+	.c-dash {
+		fill: var(--paper);
+	}
+
+	.c-pipe {
+		fill: color-mix(in srgb, var(--ink) 34%, var(--paper));
+	}
+
+	.c-pipe-dark {
+		fill: color-mix(in srgb, var(--ink) 54%, var(--paper));
+	}
+
+	.c-coin {
+		fill: var(--assume);
+	}
+
+	.c-flag {
+		fill: var(--data);
+	}
+
+	.c-figure {
+		fill: var(--ink);
+	}
+
+	.c-shirt {
+		fill: var(--body);
+	}
+
+	.c-cloud {
+		fill: color-mix(in srgb, var(--ink) 8%, var(--paper));
+	}
+
+	.c-bush {
+		fill: color-mix(in srgb, var(--ink) 24%, var(--paper));
+	}
+
+	.c-tree {
+		fill: color-mix(in srgb, var(--ink) 32%, var(--paper));
+	}
+
+	/* The three loops: the coins bob, the pennant sways at its pole, and two
+	   windows twinkle. The individual `translate` and `rotate` properties keep
+	   the pennant's own transform attribute intact. */
+	.city [data-nod="coins"] {
+		animation: city-bob 7s ease-in-out infinite;
+	}
+
+	.city [data-nod="pennant"] {
+		transform-box: fill-box;
+		transform-origin: 50% 100%;
+		animation: city-sway 6s ease-in-out infinite;
+	}
+
+	.city .c-twinkle {
+		animation: city-twinkle 10s ease-in-out infinite;
+	}
+
+	@media (max-height: 760px) {
+		.city__art {
+			height: max(200px, calc(100vw * 300 / 1920));
+		}
+	}
+
+	/* At the docked sizes the island is at the foot of the fold and the strip
+	   would sit under it. The hero reserves the dock's 56px bar, its 10px
+	   offset and the safe area, and the strip moves above the art: the source
+	   order stays art then text, the flex order flips the drawing. `max-[861px]`
+	   on the island matches below 861, so this is the inclusive 860. This block
+	   is after the compact rule on purpose: every docked size takes the phone
+	   art, and the compact desktop art stays above 861. */
+	@media (max-width: 860px) {
+		.hero {
+			padding-bottom: calc(66px + env(safe-area-inset-bottom));
+		}
+
+		.city {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.city__meta {
+			order: -1;
+			border-top: 0;
+			border-bottom: 1px solid var(--line);
+		}
+
+		.city__art {
+			height: clamp(190px, 26vh, 220px);
+		}
+	}
+
+	/* The narrow art is a 190px box at 320 and below, so it shows whole; 190
+	   wins over the 26vh clamp even on a short phone. */
+	@media (max-width: 520px) {
+		.city__art {
+			height: 190px;
+		}
+
+		.city__art--wide {
+			display: none;
+		}
+
+		.city__art--narrow {
+			display: block;
+		}
+
+		.city__year--mid,
+		.city__rule--mid {
+			display: none;
+		}
+	}
+
+	/* At 360 and below the fold is tight enough that the art gives up another
+	   10px, so the dock still clears the city's foot at 320. */
+	@media (max-width: 360px) {
+		.city__art {
+			height: 180px;
+		}
+	}
+
+	/* Short phones. At 700 or less the fold cannot hold the whole phone art and
+	   the 66px dock reserve, so the name, the deck and the art step down
+	   together and the city's foot moves above the dock. This block is last so
+	   it wins at every width at or below 860 on a short screen. */
+	@media (max-width: 860px) and (max-height: 700px) {
+		.hero #hero-title {
+			margin-top: 12px;
+		}
+
+		.hero .hero__deck {
+			margin-top: 8px;
+		}
+
+		.hero .hero__actions {
+			margin-top: 12px;
+		}
+
+		.city__art {
+			height: 150px;
+		}
+	}
+}
+
+/* The short-phone type steps. They live in the utilities layer and name
+   `.hero #hero-title` and `.hero .hero__deck` so they outrank the hero's own
+   `text-*` utilities by specificity, without a second arbitrary variant
+   fighting the compact `max-height: 760px` one. */
+@layer utilities {
+	@media (max-width: 860px) and (max-height: 700px) {
+		.hero #hero-title {
+			font-size: clamp(40px, 11vw, 44px);
+		}
+
+		.hero .hero__deck {
+			font-size: 16px;
+		}
+	}
+
+	/* A 320-wide phone at normal height: 58px bleeds 9.5px each side of the
+	   24px gutter, so the name drops to 52px. Height-scoped so the short-phone
+	   step above keeps 320x568 on the smaller name. */
+	@media (max-width: 340px) and (min-height: 701px) {
+		.hero #hero-title {
+			font-size: 52px;
+		}
+	}
+}
+
+@keyframes city-rise {
+	from {
+		translate: 0 8px;
+	}
+
+	to {
+		translate: 0 0;
+	}
+}
+
+@keyframes city-bob {
+	0%,
+	100% {
+		translate: 0 0;
+	}
+
+	50% {
+		translate: 0 -1px;
+	}
+}
+
+@keyframes city-sway {
+	0%,
+	100% {
+		rotate: 0deg;
+	}
+
+	50% {
+		rotate: 1deg;
+	}
+}
+
+@keyframes city-twinkle {
+	0%,
+	100% {
+		opacity: 0.45;
+	}
+
+	50% {
+		opacity: 1;
+	}
+}
+
 @layer base {
 	html {
 		-webkit-text-size-adjust: 100%;
@@ -430,12 +795,13 @@
 	*::before,
 	*::after {
 		animation-duration: 0.01ms !important;
+		animation-delay: 0ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
-		/* Durations collapse to a single frame, but a surviving transition-delay
-		   would still stagger the three hero blocks by 0/60/120ms into three
-		   separate pops. Reset the delay so reduced motion is one immediate
-		   appearance, with no movement and no wait. */
+		/* Durations collapse to a single frame, but a surviving transition or
+		   animation delay would still stagger the hero blocks by 0/60/120ms and
+		   hold the city's 300ms rise. Reset both delays so reduced motion is
+		   one immediate appearance, with no movement and no wait. */
 		transition-delay: 0ms !important;
 		scroll-behavior: auto !important;
 	}

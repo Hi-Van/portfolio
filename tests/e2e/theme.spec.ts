@@ -135,7 +135,17 @@ test.describe('theme', () => {
 		const paper = await page.evaluate(
 			() => getComputedStyle(document.body).backgroundColor
 		);
-		expect(paper).toBe('rgb(255, 255, 255)');
+		expect(paper).toBe('rgb(251, 250, 246)');
+	});
+
+	test('a light ask page renders on warm paper', async ({ page }) => {
+		await page.emulateMedia({ colorScheme: 'light' });
+		await page.goto('/ask/');
+
+		const paper = await page.evaluate(
+			() => getComputedStyle(document.body).backgroundColor
+		);
+		expect(paper).toBe('rgb(251, 250, 246)');
 	});
 
 	test('an OS change applies while no explicit choice exists', async ({

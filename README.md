@@ -176,12 +176,13 @@ suite and the request assertions assume the root deployment.
 4. `tsc -p worker/tsconfig.json`: the Worker, against the `workers-types` globals
 5. `vitest run --config worker/vitest.config.ts`: the Worker's URL, corpus, model, prompt, CORS, rate
    limit, contract, and handler tests
-6. `node scripts/check-tokens.mjs`: the six light role colours in `DESIGN.md` and `app/globals.css`
+6. `node scripts/check-tokens.mjs`: the seven light role colours in `DESIGN.md` and `app/globals.css`
    match, and the two dark ramps agree
 7. `node scripts/check-artifacts.mjs`: the generated art has no symbol sprite, remote reference, or
-   executable markup, only package icons are imported, the favicon exists, the built portfolio has the
-   expected metadata and inline theme script, both built documents name no Google Fonts host, and the
-   ask document still names `ask-van`
+   executable markup, the city frieze's classes and nodes are allowlisted, only package icons are
+   imported, the favicon exists, the built portfolio has the expected metadata and inline theme
+   script, both built documents name no Google Fonts host, and the ask document carries the voice
+   stage's prompt and orb
 8. `playwright test --project=chromium`
 
 `lint:design` runs the `designmd` binary installed from `@google/design.md` 0.4.0, so it needs no
@@ -209,8 +210,8 @@ The layout spec sweeps that list in the default theme and asserts
 The dark ramp changes colour only.
 
 The ask page is swept separately in `ask.spec.ts` at 320, 390, 520, 860, 861, 900, 1024, and 1440,
-cold and with a fit answer, in both themes. Its document must not scroll at any of them: the transcript
-is the only scroller, and the header and composer stay pinned.
+cold and with a fit answer, in both themes. Its document must not scroll at any of them: the stage is
+the only scroller, and the header and prompt dock stay pinned.
 
 ## Rules the build holds
 
@@ -227,12 +228,12 @@ become anchors.
 
 **The design spec is hard.** `DESIGN.md` is not a description. Token values, radii, type sizes,
 breakpoints, copy, and motion are the product; do not improve them while changing code. If a token
-changes, `DESIGN.md` and `app/globals.css` change in the same pass and `npm run check` proves the six
+changes, `DESIGN.md` and `app/globals.css` change in the same pass and `npm run check` proves the seven
 role colours. Radii, type sizes, spacing, copy and motion are not compared against `DESIGN.md`. The e2e
 specs pin a few of each on their own.
 
 **Two documents.** `/` carries hero, about, stack, work, footer, in that order, with the prototype's
-class names kept on rendered elements as test and traceability hooks. `/ask/` carries the chat shell
+class names kept on rendered elements as test and traceability hooks. `/ask/` carries the voice stage
 and no footer.
 
 **Accessibility is part of the contract.** A 44 by 44 minimum on every interactive target, one `h1`,
@@ -243,11 +244,11 @@ and no footer.
 | path | what it is |
 | --- | --- |
 | `app/` | the routes: `layout.tsx` (fonts, theme script, metadata), `page.tsx`, `ask/page.tsx`, `globals.css`, `foot-scene.css`, `icon.png` |
-| `components/` | sections, the `ask/` chat page, `ui/` primitives, the `icons/` base shell and inline art, and `primitives/` |
+| `components/` | sections, the fold's city frieze, the `ask/` chat page, `ui/` primitives, the `icons/` base shell and inline art, and `primitives/` |
 | `content/` | repeated structured copy as typed modules, one per repeated region, plus `site.ts`; prose rendered once lives in its component, apart from each section's single note or label |
 | `hooks/`, `lib/` | reduced motion, theme, clock, `cn`, and `ask/` (endpoint, client, state) |
 | `worker/` | the Cloudflare Worker: handler, URL guard, corpus, model adapter, prompt, CORS, rate limit, tests, `wrangler.toml` |
-| `scripts/` | the gate and the two checks, plus `sync-art.mjs` |
+| `scripts/` | the gate, the two checks, `sync-art.mjs`, and `build-city.mjs` |
 | `tests/e2e/` | the acceptance specs, including `ask.spec.ts` and its fixtures |
 | `licenses/` | Pixelarticons, Pxlkit, and the two OFL font licences |
 | `assets/` | prototype art provenance: footer scene, nav mark SVG and PNG, icon notes |
@@ -263,8 +264,9 @@ is not edited to match the port. `PORTING.md` keeps the prototype contract and a
 decisions" section covering the framework, styling, icons, fonts, content split, control semantics,
 build-time values, and font tests.
 `assets/` holds the source shapes and the icon notes; the rendered mark and scene are generated from
-the prototype by `scripts/sync-art.mjs`. `assets/icons/ICONS.txt` describes the prototype's sprite and
-icon choices and is likewise a record, not the port's implementation.
+the prototype by `scripts/sync-art.mjs`, and the city frieze, its walker, and its pennant by
+`scripts/build-city.mjs`. `assets/icons/ICONS.txt` describes the prototype's sprite and icon choices
+and is likewise a record, not the port's implementation.
 
 Work lands on `develop`. The ask page landed as four stacked PRs, merged bottom-up into `develop`.
 `master` is production, but this work does not target it: a production release is a separate decision.

@@ -1,12 +1,16 @@
 import { Calendar, MapPin, User as PixelUser } from 'pixelarticons/react';
 import { PIXEL_ICON_PROPS } from '@/components/icons';
+import { CITY_PENNANT } from '@/components/icons/city-markup';
 import type { WorkRowData } from '@/content/work';
 
 export function WorkRow({ row }: { row: WorkRowData }) {
 	const Glyph = row.icon;
 
 	return (
-		<article className="row">
+		<article
+			className="row"
+			data-current={row.current ? 'true' : undefined}
+		>
 			<div className="row__head flex items-start gap-3.5 max-[861px]:flex-wrap">
 				<div className="row__titles min-w-0 flex-1">
 					<h3 className="row__title flex items-start gap-2 text-[20px] leading-[1.3] font-medium tracking-[-0.015em]">
@@ -43,6 +47,17 @@ export function WorkRow({ row }: { row: WorkRowData }) {
 						className="shrink-0 text-subtle"
 					/>
 					{row.dates}
+					{row.current ? (
+						<svg
+							aria-hidden="true"
+							className="row__now text-data"
+							dangerouslySetInnerHTML={{ __html: CITY_PENNANT }}
+							height={20}
+							shapeRendering="crispEdges"
+							viewBox="0 0 24 40"
+							width={12}
+						/>
+					) : null}
 				</p>
 			</div>
 			<ul className="row__items items mt-4 border-t border-line">
