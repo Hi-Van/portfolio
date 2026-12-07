@@ -96,7 +96,7 @@ Expected: FAIL with `components/icons/city-markup.ts exists`.
 
 - [ ] **Step 3: Write `scripts/build-city.mjs`**
 
-Generate with a fixed seed (`20261203`, mulberry32) and no runtime randomness. One `drawCity(width)` produces the skyline for the given width. The wide 1920 art keeps the approved 1440 composition in x 240–1680. The figure sits at x 560, the coins at x 600–636, the pipe at x 700, and the pennant on the tower at x 726; every nod sits in `x 480–1440` and below `y 44`, so the 1440 and 861 side crops, the 1920 top crop, and the 320 narrow crop cannot remove them. Cap the tallest tower at y 86 (height 200) and mount the pennant with its top at y 44. The narrow art recomposes the same nods into 720 units. Windows are collected per tone and emitted as one `<path>` per tone (`M{x} {y}h{w}v{h}h-{w}z` per window), not one rect each; two warm windows get their own `c-twinkle` path. Emit classes only, never fills: `c-far`, `c-mid`, `c-near`, `c-top`, `c-window`, `c-window-warm`, `c-twinkle`, `c-street`, `c-dash`, `c-pipe`, `c-pipe-dark`, `c-coin`, `c-flag`, `c-figure`, `c-shirt`, `c-cloud`, `c-bush`, `c-tree`. The walker and pennant are emitted as standalone inner markup and also embedded in the friezes with `<g transform="translate(...)">`. Write `components/icons/city-markup.ts` with the four exports, each a single quoted string and a `// biome-ignore format: generated art` header, matching `footer-markup.ts`.
+Generate with a fixed seed (`20261203`, mulberry32) and no runtime randomness. One `drawCity(width)` produces the skyline for the given width. The wide 1920 art keeps the approved 1440 composition in x 240–1680. The figure sits at x 650, the coins at x 690–726, the pipe at x 800, and the pennant at the tower centre x 782; every nod sits in `x 640–1300` and below `y 44`, so the 1440 and 861 side crops, the 1920 top crop, the 521 crop, and the 320 narrow crop cannot remove them. Cap the tallest tower at y 86 (height 200) and mount the pennant with its top at y 44. The narrow art recomposes the same nods into 720 units. Windows are collected per tone and emitted as one `<path>` per tone (`M{x} {y}h{w}v{h}h-{w}z` per window), not one rect each; two warm windows get their own `c-twinkle` path. Emit classes only, never fills: `c-far`, `c-mid`, `c-near`, `c-top`, `c-window`, `c-window-warm`, `c-twinkle`, `c-street`, `c-dash`, `c-pipe`, `c-pipe-dark`, `c-coin`, `c-flag`, `c-figure`, `c-shirt`, `c-cloud`, `c-bush`, `c-tree`. The walker and pennant are emitted as standalone inner markup and also embedded in the friezes with `<g transform="translate(...)">`. Write `components/icons/city-markup.ts` with the four exports, each a single quoted string and a `// biome-ignore format: generated art` header, matching `footer-markup.ts`.
 
 - [ ] **Step 4: Generate and run the check**
 
@@ -159,7 +159,7 @@ test('starts the proof band after the fold', async ({ page }) => {
 });
 ```
 
-Also update the existing "applies the hero type scale" test in the same file: it pins `display` to 68. The spec replaces that with `clamp(58px, 7.1vw, 100px)`, so at the default 1280 viewport assert `expect(scale.display).toBeCloseTo(90.88, 0)` and keep the `1.06` line ratio. The rest of that test (deck 19, gap 12/14, figure 40) is unchanged.
+Also update the existing "applies the hero type scale" test in the same file: it pins `display` to 68. The spec replaces that with `clamp(58px, 7.1vw, 100px)`. Set the viewport to `1280×900` first — the default 720px height triggers the short-height cap below — then assert `expect(scale.display).toBeCloseTo(90.88, 0)` and keep the `1.06` line ratio. The rest of that test (deck 19, gap 12/14, figure 40) is unchanged. The 1000×670 test below covers the compacted name.
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
@@ -196,6 +196,8 @@ In `components/hero.tsx`, render `<section className="hero relative flex min-h-[
 ```
 
 The three loops are `city-bob` (1px, 7s), `city-sway` (1deg, 6s) and `city-twinkle` (opacity, 10s), applied to `[data-nod="coins"]`, `[data-nod="pennant"]` and `.c-twinkle`; the frieze enters with an 8px rise over 500ms. The global reduced-motion reset already collapses them; do not add a second guard.
+
+At `max-height: 760px` the hero compacts now, because this task's 1000×670 test requires it: art 200px, hero top padding 20px, name capped at 84px, deck 17px. Task 4 extends this to the phone dock; it does not introduce it.
 
 - [ ] **Step 5: Re-run the hero tests**
 

@@ -120,7 +120,7 @@ A new original illustration, not the footer scene stretched.
 - The wide art keeps the approved 1440 composition in its central 1440 units and adds decorative
   skyline out to 1920, so a 1920-wide screen reveals more city instead of cropping the story.
 - `preserveAspectRatio="xMidYMax slice"`. In the wide art, everything that must survive a crop of the
-  top 30 units sits below `y=44`, every nod sits inside `x 480–1440`, and the tallest tower is capped at
+  top 30 units sits below `y=44`, every nod sits inside `x 640–1300`, and the tallest tower is capped at
   `y=86` so the pennant can start at 44. In the narrow art, the same nodes are recomposed into 720
   units. The skyline may crop; the story marks may not.
 - A far skyline in a pale ink mix, a main skyline in mid and near mixes, a street with a dashed centre,
