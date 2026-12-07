@@ -558,7 +558,47 @@
 		animation: city-twinkle 10s ease-in-out infinite;
 	}
 
+	@media (max-height: 760px) {
+		.city__art {
+			height: 200px;
+		}
+	}
+
+	/* At the docked sizes the island is at the foot of the fold and the strip
+	   would sit under it. The hero reserves the dock's 56px bar, its 10px
+	   offset and the safe area, and the strip moves above the art: the source
+	   order stays art then text, the flex order flips the drawing. `max-[861px]`
+	   on the island matches below 861, so this is the inclusive 860. This block
+	   is after the compact rule on purpose: every docked size takes the phone
+	   art, and the 200px compact art stays above 861. */
+	@media (max-width: 860px) {
+		.hero {
+			padding-bottom: calc(66px + env(safe-area-inset-bottom));
+		}
+
+		.city {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.city__meta {
+			order: -1;
+			border-top: 0;
+			border-bottom: 1px solid var(--line);
+		}
+
+		.city__art {
+			height: clamp(190px, 26vh, 220px);
+		}
+	}
+
+	/* The narrow art is a 190px box at 320 and below, so it shows whole; 190
+	   wins over the 26vh clamp even on a short phone. */
 	@media (max-width: 520px) {
+		.city__art {
+			height: 190px;
+		}
+
 		.city__art--wide {
 			display: none;
 		}
@@ -570,12 +610,6 @@
 		.city__year--mid,
 		.city__rule--mid {
 			display: none;
-		}
-	}
-
-	@media (max-height: 760px) {
-		.city__art {
-			height: 200px;
 		}
 	}
 }

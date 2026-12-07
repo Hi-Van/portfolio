@@ -208,6 +208,48 @@ test.describe('hero', () => {
 		if (!hero || !proof) return;
 		expect(proof.y).toBeGreaterThanOrEqual(hero.y + hero.height - 1);
 	});
+
+	test('clears the phone dock with the meta strip above the city', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		// The frieze rises 8px over 500ms; the box is only at its resting place
+		// once that entrance has finished.
+		await page.locator('.city').evaluate(async (element) => {
+			await Promise.all(
+				element.getAnimations().map((animation) => animation.finished)
+			);
+		});
+		const city = await page.locator('.city').boundingBox();
+		const art = await page.locator('.city svg:visible').boundingBox();
+		const bar = await page.locator('header.top .bar').boundingBox();
+		const meta = await page.locator('.city__meta').boundingBox();
+		expect(city && art && bar && meta).toBeTruthy();
+		if (!city || !art || !bar || !meta) return;
+		expect(city.y + city.height).toBeLessThanOrEqual(bar.y + 1);
+		expect(meta.y).toBeLessThan(art.y);
+	});
+
+	test('keeps every nod inside a 320 and a 520 viewport', async ({
+		page,
+	}) => {
+		for (const width of [520, 320]) {
+			await page.setViewportSize({ width, height: 844 });
+			await expect(page.locator('.city svg:visible')).toHaveCount(1);
+			for (const nod of ['figure', 'pennant', 'pipe', 'coins']) {
+				const box = await page
+					.locator(`.city svg:visible [data-nod="${nod}"]`)
+					.boundingBox();
+				expect(box, `${width} ${nod}`).not.toBeNull();
+				if (!box) continue;
+				expect(box.x, `${width} ${nod} left`).toBeGreaterThanOrEqual(0);
+				expect(
+					box.x + box.width,
+					`${width} ${nod} right`
+				).toBeLessThanOrEqual(width + 1);
+			}
+		}
+	});
 });
 
 test('proof figures also appear in the work rows', async ({ page }) => {

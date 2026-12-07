@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 
 // The fold's city: the wide art above 520, the narrow art at and below it. The
 // strip under the art is real text, so the timeline survives with no art and
-// with no script.
+// with no script. At the docked sizes the strip is visually above the art (see
+// the phone block in app/globals.css); the source order stays art then text.
 export function CityFrieze() {
 	return (
 		<section
