@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Van Sirisouk Portfolio
-description: White paper, ink-blue type, pixel figures, and colour that only ever carries meaning.
+description: Warm paper, ink-blue type, pixel figures, and colour that only ever carries meaning.
 colors:
   primary: "#131a2b"
   secondary: "#2b3a8f"
@@ -156,9 +156,9 @@ components:
 
 ## Overview
 
-A one-page portfolio for a software engineer, built as a document rather than an app. White paper, ink-blue
-type, and measured numbers set in a pixel face. There is no sidebar, no card grid, and no illustration except a
-pixel-art footer scene and a 16x16 mark in the nav.
+A one-page portfolio for a software engineer, built as a document rather than an app. Warm paper `#fbfaf6`,
+ink-blue type, and measured numbers set in a pixel face. There is no sidebar, no card grid, and no illustration
+except a pixel-art footer scene and a 16x16 mark in the nav.
 
 `/ask/` is the second document and the one app-shaped surface: a chat page built from the same paper, type
 and tokens. It is recorded under Agent page.
