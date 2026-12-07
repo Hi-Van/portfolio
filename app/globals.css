@@ -213,7 +213,6 @@
 
 @media (max-width: 1080px) {
 	:root {
-		--t-display: 58px;
 		--t-h2: 30px;
 		--t-num: 34px;
 	}
@@ -222,7 +221,6 @@
 @media (max-width: 860px) {
 	:root {
 		--pad: 24px;
-		--t-display: 46px;
 		--t-lead: 17px;
 		--section: 92px;
 	}
@@ -237,7 +235,6 @@
 
 @media (max-width: 520px) {
 	:root {
-		--t-display: 38px;
 		--t-num: 30px;
 	}
 }

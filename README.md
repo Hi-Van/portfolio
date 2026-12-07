@@ -176,7 +176,7 @@ suite and the request assertions assume the root deployment.
 4. `tsc -p worker/tsconfig.json`: the Worker, against the `workers-types` globals
 5. `vitest run --config worker/vitest.config.ts`: the Worker's URL, corpus, model, prompt, CORS, rate
    limit, contract, and handler tests
-6. `node scripts/check-tokens.mjs`: the six light role colours in `DESIGN.md` and `app/globals.css`
+6. `node scripts/check-tokens.mjs`: the seven light role colours in `DESIGN.md` and `app/globals.css`
    match, and the two dark ramps agree
 7. `node scripts/check-artifacts.mjs`: the generated art has no symbol sprite, remote reference, or
    executable markup, only package icons are imported, the favicon exists, the built portfolio has the
@@ -227,7 +227,7 @@ become anchors.
 
 **The design spec is hard.** `DESIGN.md` is not a description. Token values, radii, type sizes,
 breakpoints, copy, and motion are the product; do not improve them while changing code. If a token
-changes, `DESIGN.md` and `app/globals.css` change in the same pass and `npm run check` proves the six
+changes, `DESIGN.md` and `app/globals.css` change in the same pass and `npm run check` proves the seven
 role colours. Radii, type sizes, spacing, copy and motion are not compared against `DESIGN.md`. The e2e
 specs pin a few of each on their own.
 
@@ -243,11 +243,11 @@ and no footer.
 | path | what it is |
 | --- | --- |
 | `app/` | the routes: `layout.tsx` (fonts, theme script, metadata), `page.tsx`, `ask/page.tsx`, `globals.css`, `foot-scene.css`, `icon.png` |
-| `components/` | sections, the `ask/` chat page, `ui/` primitives, the `icons/` base shell and inline art, and `primitives/` |
+| `components/` | sections, the fold's city frieze, the `ask/` chat page, `ui/` primitives, the `icons/` base shell and inline art, and `primitives/` |
 | `content/` | repeated structured copy as typed modules, one per repeated region, plus `site.ts`; prose rendered once lives in its component, apart from each section's single note or label |
 | `hooks/`, `lib/` | reduced motion, theme, clock, `cn`, and `ask/` (endpoint, client, state) |
 | `worker/` | the Cloudflare Worker: handler, URL guard, corpus, model adapter, prompt, CORS, rate limit, tests, `wrangler.toml` |
-| `scripts/` | the gate and the two checks, plus `sync-art.mjs` |
+| `scripts/` | the gate, the two checks, `sync-art.mjs`, and `build-city.mjs` |
 | `tests/e2e/` | the acceptance specs, including `ask.spec.ts` and its fixtures |
 | `licenses/` | Pixelarticons, Pxlkit, and the two OFL font licences |
 | `assets/` | prototype art provenance: footer scene, nav mark SVG and PNG, icon notes |
@@ -263,8 +263,9 @@ is not edited to match the port. `PORTING.md` keeps the prototype contract and a
 decisions" section covering the framework, styling, icons, fonts, content split, control semantics,
 build-time values, and font tests.
 `assets/` holds the source shapes and the icon notes; the rendered mark and scene are generated from
-the prototype by `scripts/sync-art.mjs`. `assets/icons/ICONS.txt` describes the prototype's sprite and
-icon choices and is likewise a record, not the port's implementation.
+the prototype by `scripts/sync-art.mjs`, and the city frieze, its walker, and its pennant by
+`scripts/build-city.mjs`. `assets/icons/ICONS.txt` describes the prototype's sprite and icon choices
+and is likewise a record, not the port's implementation.
 
 Work lands on `develop`. The ask page landed as four stacked PRs, merged bottom-up into `develop`.
 `master` is production, but this work does not target it: a production release is a separate decision.

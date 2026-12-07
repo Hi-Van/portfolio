@@ -158,8 +158,9 @@ components:
 ## Overview
 
 A one-page portfolio for a software engineer, built as a document rather than an app. Warm paper `#fbfaf6`,
-ink-blue type, and measured numbers set in a pixel face. There is no sidebar, no card grid, and no illustration
-except a pixel-art footer scene and a 16x16 mark in the nav.
+ink-blue type, and measured numbers set in a pixel face. There is no sidebar and no card grid. The only
+illustrations are the pixel city frieze that closes the fold, the pixel footer scene, and a 16x16 mark in
+the nav.
 
 `/ask/` is the second document and the one app-shaped surface: a chat page built from the same paper, type
 and tokens. It is recorded under Agent page.
@@ -178,7 +179,9 @@ makes the stamp read as an object rather than another line of text.
 - **Primary (`#131a2b`):** body text at the top of the hierarchy, and the fill of the social cells and the
   skip link.
 - **Secondary (`#2b3a8f`):** indigo. It marks measured values (`832,000`, `28.1%`), the initials in the
-  name, and the focus ring. On `/ask/` it carries the marks listed under Agent page. Nothing else may use
+  name, and the focus ring. On `/ask/` it carries the marks listed under Agent page. On the portfolio the
+  city frieze is the one scoped exception: `--data` lights the windows and the pennant, and the work row
+  repeats that pennant beside the current role; the coins take `--assume` instead. Nothing else may use
   it.
 - **Neutral (`#fbfaf6`):** the page ground. Most controls sit on it; the `/ask/` composer and fit card take
   Card.
@@ -188,11 +191,9 @@ makes the stamp read as an object rather than another line of text.
 - **Muted (`#5b6272`):** footer meta and secondary labels only.
 - **Surface (`#f4f4f1`):** the badge fill and the inline code chip.
 
-Two roles live in prose rather than as tokens, because no component addresses them yet.
-
-Clay `#95522c` is reserved for assumptions, the counterpart to indigo's measured values. Nothing on the page
-currently makes an assumption explicit, so the value is documented and unused; if a claim ever needs marking as
-an estimate, it takes this colour and not a new one.
+Clay `#95522c` is the assumption colour, the counterpart to indigo's measured values. It is `--assume`,
+reserved for a claim that is an estimate rather than a datum: the `/ask/` assumption note and its `not
+stated` tag, and in the frieze the warm windows and the coins.
 
 Hairlines are `#e6e6e2` for resting rules and `#d3d3cc` for the stronger edge under a block, on a control border,
 and on the island. Rules close a block, they never divide one section from the next.
@@ -213,6 +214,11 @@ Geist Pixel carries the name, every measured figure, and inline `code`. It has o
 so three rules bind it: no negative tracking, line height between 1.06 and 1.08, and never below 18px. Under
 about 20px the face stops drawing its grid and resolves to a plain geometric, so a figure set at 16px is no
 longer pixel type at all. Inline metrics sit at 22px to clear that floor without shouting over 17px body copy.
+
+The display token is 68px, the base of the scale, and it is not stepped at 1080, 860 or 520. The name in
+the hero overrides it with `clamp(58px, 7.1vw, 100px)` at a 1.06 line height, wrapped at 16ch so it sets as
+two lines. That override is the only display size in the build: poster scale at 1440 and still fitting the
+1000 by 670 fold. When the fold compacts under `max-height: 760px` the name is capped at 84px.
 
 The two faces are the whole type system. There is no third typeface in the build.
 
@@ -290,6 +296,46 @@ the only thing separating a headline figure from a per-role figure.
 and in the hero. It is the one place the accent marks the person rather than a datum, and the name still reads
 with the colour removed.
 
+## City frieze
+
+The fold closes on a pixel city drawn in ink. It is generated, not hand-authored, and it is the one
+illustration on the portfolio besides the footer scene. The section is labelled "A pixel city timeline,
+2021 to now" and both SVGs are `aria-hidden`; nothing in the drawing is a control.
+
+- **Two compositions, one generator.** `scripts/build-city.mjs` writes
+  `components/icons/city-markup.ts`: the wide art (`0 0 1920 300`) and the narrow art (`0 0 720 300`).
+  `components/city-frieze.tsx` renders both with `preserveAspectRatio="xMidYMax slice"` and
+  `shapeRendering="crispEdges"`. CSS shows the wide art at 521 and up and the narrow art at 520 and
+  below, inclusive at the boundary. The wide art keeps the approved 1440 composition in its central
+  units and fills the wings with decorative skyline, so a 1920 screen reveals more city instead of
+  cropping the story.
+- **Safe area.** In the wide art every story mark sits inside `x 640–1300` and below `y 44`; the
+  tallest tower stops at `y 86` so the pennant can start at 44. In the narrow art the same marks are
+  recomposed into 720 units. Skyline may crop; the figure, coins, bush and cloud, pipe and pennant may
+  not.
+- **Structure is ink mixed into paper**, so the drawing follows either ramp with no second asset: far
+  `8%`, mid `18%`, near `30%`, top `46%`, street `22%`, pipe `34%`, pipe shadow `54%`, bush `24%`,
+  tree `32%`, cloud `8%`. The street dash is `--paper`; unlit windows are left undrawn, so the facade
+  shows through. The figure is `--ink` and `--body`.
+- **The one scoped colour exception.** Lit windows are `--data` at 55%; the warm windows and the two
+  that twinkle are `--assume` at 60%; the pennant flag is `--data`; the coins are `--assume` solid.
+  These are the only accent colours in the art, and they mean what indigo and clay mean elsewhere:
+  shipped work, and an assumption or a warm pickup. Nothing in the city uses `--data` as decoration.
+- **The meta strip** under the art is real text, not part of the image: `Level 01 · New York` on the
+  left; `2021`, `2023`, `2025`, `now` on the right, each pair joined by a 14 by 1 `--line-strong` rule
+  and the last item marked with a 5px `--data` square. It is at least 34px tall, set at 10.5px
+  uppercase with 0.12em tracking in `--muted`, and closed by a `--line` hairline. At 520 and below the
+  middle years and their rules are dropped, so the trail reads `2021 — now`.
+- **Height.** `clamp(210px, 30vh, 300px)` above 861, and 200px when the viewport is 760 or shorter. At
+  860 and below it is `clamp(190px, 26vh, 220px)`, 190px at 520 and below, and 180px at 360 and below.
+- **The phone dock.** At 860 and below the island docks and the hero reserves
+  `calc(66px + env(safe-area-inset-bottom))`, so the city's bottom edge sits on the dock's top edge.
+  The meta strip moves above the art with flex `order` while the source order stays art, then text.
+- **Motion.** One entrance and three loops. The frieze rises 8px over 500ms on first paint; the coins
+  bob 1px on a 7s loop; the pennant sways 1 degree on a 6s loop about its pole; two windows twinkle
+  between 0.45 and 1 on a 10s loop. No loop changes layout, and `prefers-reduced-motion` holds the
+  final frame.
+
 ## Agent page
 
 `/ask/` is the second document. It is a voice stage with no footer: the site header, the stage, and the
@@ -356,8 +402,9 @@ impostor rather than pixel type.
 
 - Don't round a control to a pill. If a corner looks too soft at 44px, the answer is a smaller radius, not half
   the height.
-- Don't use indigo for decoration. If it is not a measured value, the initials, the focus ring, or one of
-  the `/ask/` marks under Agent page, it is the wrong colour.
+- Don't use indigo for decoration. If it is not a measured value, the initials, the focus ring, one of
+  the `/ask/` marks under Agent page, or the scoped frieze light under City frieze, it is the wrong
+  colour.
 - Don't set pixel type below 18px, and never with negative tracking. The face has one optical size; below the
   floor it stops being pixel type.
 - Don't add a third typeface. Two are in use.
@@ -365,3 +412,30 @@ impostor rather than pixel type.
 - Don't use a rule to separate two sections. Rules close blocks; air separates them.
 - Don't shrink a control below a 44px target to fit a narrow screen. Stack or wrap instead.
 - Don't put the surface radius on a control or a chip. 14px belongs to the panel card alone.
+
+### Whimsy
+
+The game vocabulary is environmental: it rewards a second look and never interrupts reading. There are
+seven nods on the page.
+
+| nod | where | what it is |
+| --- | --- | --- |
+| pipe | frieze | a stone pipe at the kerb |
+| coins | frieze | three coins rising above the sidewalk |
+| cloud and bush | frieze | one silhouette used twice, in the sky and at street level |
+| cap | frieze | the walker's cap brim, at 2021 |
+| pennant | frieze | a checkpoint flag on the tall tower, at now |
+| `?` block | About head | the section icon: a 20px pixel question mark in a hairline square |
+| "Level 01" | frieze meta strip | the fold's closing label, set as real text |
+
+- **Environmental.** A nod is part of the drawing or the label, never a caption, a tooltip, or a
+  standalone decoration.
+- **Palette-native.** A nod is drawn from the ink mixes or the two meaning colours. It never imports
+  a new hue.
+- **One whimsy family per region.** The fold has the city; About has the `?` block; Work has the
+  current-role pennant; the footer has the walker and its own flag. Stack has none. Do not scatter
+  marks between regions or add a second family to one.
+- **Never labelled.** No "easter egg", no arrow pointing at a coin, no legend. "Level 01" is the only
+  nod that is also copy, and it reads as a level label, not as an explanation of the joke.
+- **No borrowed sprites.** Every nod is generated here or drawn in the icon shell. Do not paste a
+  game asset, an emoji, or a third-party sprite into the scene.

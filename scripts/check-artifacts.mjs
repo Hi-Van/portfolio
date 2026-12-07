@@ -1,7 +1,8 @@
 // Artifact check: generated inline art, the icon shell, and the favicon.
-// The nav mark and the footer scene are the only hand-inlined SVG on
-// the page, their markup carries no sprite, symbol sheet, or remote reference,
-// and their rendered rect counts are asserted in the browser suite.
+// The nav mark, the footer scene, and the city frieze are the only generated
+// inline SVG on the page. Their markup carries no sprite, symbol sheet, or
+// remote reference, and their rendered rect counts are asserted in the browser
+// suite.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
