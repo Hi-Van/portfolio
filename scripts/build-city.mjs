@@ -5,9 +5,9 @@
 // One fixed seed feeds one drawCity(width) per composition. The wide art keeps
 // the approved 1440 composition in its central 1440 units (x 240..1680) and
 // fills the wings with decorative skyline. The narrow art recomposes the same
-// nods into 720 units. Every nod sits inside x 480..1440 of the wide art and
-// below y 44, so the 1920 top crop, the 1440 and 861 side crops, and the 320
-// narrow crop cannot remove the story.
+// nods into 720 units. Every nod sits inside x 640..1300 of the wide art and
+// below y 44, so the 1920 top crop, the 1440 and 861 side crops, the 521 wide
+// crop, and the 320 narrow crop cannot remove the story.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,8 +21,8 @@ const TALL = 200;
 const NODE_BUDGET = 550;
 
 // The wide layout is the approved mock composition with its street marks
-// pulled into the x 480..1440 safe area: the figure at 560, the coins at
-// 600..636, the bush under its cloud at 640, the pipe at 700, and the tower at
+// pulled into the x 640..1300 safe area: the figure at 650, the coins at
+// 690..734, the bush under its cloud at 748, the pipe at 800, and the tower at
 // 726, capped at 200 tall so its pennant can start at y 44. The narrow layout
 // keeps the same order of marks inside the 320 crop.
 const LAYOUTS = {
@@ -58,11 +58,11 @@ const LAYOUTS = {
 				lit: 0.18,
 			},
 		],
-		figureX: 560,
-		coinX: 600,
-		bushX: 640,
-		pipeX: 700,
-		cloudX: 640,
+		figureX: 650,
+		coins: [690, 708, 726],
+		bushX: 748,
+		pipeX: 800,
+		cloudX: 748,
 		cloudY: 48,
 		clouds: [
 			[360, 64],
@@ -105,7 +105,7 @@ const LAYOUTS = {
 			{ x: 678, w: 42, h: 120, tone: 'c-mid', roof: 'flat', lit: 0.08 },
 		],
 		figureX: 236,
-		coinX: 264,
+		coins: [264, 278, 292],
 		bushX: 312,
 		pipeX: 344,
 		cloudX: 312,
@@ -383,10 +383,8 @@ function drawCity(width) {
 
 	out.push(`<g data-nod="pipe">${pipeMarkup(layout.pipeX)}</g>`);
 
-	const coins = [0, 1, 2]
-		.map((index) =>
-			coinMarkup(layout.coinX + index * 14, GROUND - 30 - index * 8)
-		)
+	const coins = layout.coins
+		.map((x, index) => coinMarkup(x, GROUND - 30 - index * 8))
 		.join('');
 	out.push(`<g data-nod="coins">${coins}</g>`);
 
