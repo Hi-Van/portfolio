@@ -140,6 +140,16 @@ test.describe('sections', () => {
 		expect(hero).toBe(footer);
 	});
 
+	test('marks exactly one current role with the pennant', async ({
+		page,
+	}) => {
+		await page.goto('/');
+		await expect(page.locator('[data-current="true"]')).toHaveCount(1);
+		const row = page.locator('[data-current="true"]');
+		await expect(row).toContainText('Atlassian');
+		await expect(row.locator('.row__now')).toHaveCount(1);
+	});
+
 	test('numbers the three sections and marks About with the block', async ({
 		page,
 	}) => {
