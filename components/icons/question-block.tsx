@@ -10,7 +10,7 @@ export function QuestionBlock(props: SVGProps<SVGSVGElement>) {
 		<Icon viewBox="0 0 20 20" data-icon="question-block" {...props}>
 			<path
 				d="M0 0h20v20H0zm1 1v18h18V1z"
-				fill="currentColor"
+				fill="var(--line-strong)"
 				fillRule="evenodd"
 			/>
 			<path d="M6 4h8v5h-3v3H9V9h3V6H6z" fill="currentColor" />

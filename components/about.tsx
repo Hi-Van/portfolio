@@ -20,7 +20,7 @@ export function About() {
 						{...PIXEL_ICON_PROPS}
 						width={20}
 						height={20}
-						className="text-subtle"
+						className="text-ink"
 					/>
 				}
 				label="About"
