@@ -212,7 +212,6 @@ test.describe('hero', () => {
 	test('clears the phone dock with the meta strip above the city', async ({
 		page,
 	}) => {
-		await page.setViewportSize({ width: 390, height: 844 });
 		// The frieze rises 8px over 500ms; the box is only at its resting place
 		// once that entrance has finished.
 		await page.locator('.city').evaluate(async (element) => {
@@ -220,14 +219,21 @@ test.describe('hero', () => {
 				element.getAnimations().map((animation) => animation.finished)
 			);
 		});
-		const city = await page.locator('.city').boundingBox();
-		const art = await page.locator('.city svg:visible').boundingBox();
-		const bar = await page.locator('header.top .bar').boundingBox();
-		const meta = await page.locator('.city__meta').boundingBox();
-		expect(city && art && bar && meta).toBeTruthy();
-		if (!city || !art || !bar || !meta) return;
-		expect(city.y + city.height).toBeLessThanOrEqual(bar.y + 1);
-		expect(meta.y).toBeLessThan(art.y);
+
+		for (const width of [390, 320]) {
+			await page.setViewportSize({ width, height: 844 });
+			const city = await page.locator('.city').boundingBox();
+			const art = await page.locator('.city svg:visible').boundingBox();
+			const bar = await page.locator('header.top .bar').boundingBox();
+			const meta = await page.locator('.city__meta').boundingBox();
+			expect(city && art && bar && meta, `${width}`).toBeTruthy();
+			if (!city || !art || !bar || !meta) continue;
+			expect(
+				city.y + city.height,
+				`${width} city foot`
+			).toBeLessThanOrEqual(bar.y + 1);
+			expect(meta.y, `${width} meta above art`).toBeLessThan(art.y);
+		}
 	});
 
 	test('keeps every nod inside a 320 and a 520 viewport', async ({

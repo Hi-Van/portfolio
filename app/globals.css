@@ -612,6 +612,14 @@
 			display: none;
 		}
 	}
+
+	/* At 360 and below the fold is tight enough that the art gives up another
+	   10px, so the dock still clears the city's foot at 320. */
+	@media (max-width: 360px) {
+		.city__art {
+			height: 180px;
+		}
+	}
 }
 
 @keyframes city-rise {
