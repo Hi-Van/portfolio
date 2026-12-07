@@ -441,6 +441,7 @@ git commit -m "feat: raise the footer scene and set the walker"
 **Files:**
 - Modify: `DESIGN.md`
 - Modify: `AGENTS.md`
+- Modify: `.gitignore`, `biome.json` (local-only scratch and reference folders)
 - Modify: `scripts/check-artifacts.mjs` (comment only)
 - Modify: `README.md` if it names the two generated art modules
 
@@ -454,9 +455,11 @@ Add a **City frieze** section under Components: the two compositions, the safe a
 
 - [ ] **Step 2: Update `AGENTS.md`**
 
-Add the new files to the tree. Change the "No sprite" invariant to name the city frieze as the third generated art module. Add the fold's contract: `100dvh`, the city at its foot, the meta strip, the 66px phone clearance, and the proof band immediately after. Add a State entry for this pass.
+Add the new files to the tree. Change the "No sprite" invariant to name the city frieze as the third generated art module and note that the `?` block is a UI icon in the icon shell. Add the fold's contract: `100dvh`, the city at its foot, the meta strip, the 66px phone clearance, and the proof band immediately after. Update the `check-tokens` line from six to seven role colours. Add a State entry for this pass.
 
-- [ ] **Step 3: Run the design lint and the gate**
+- [ ] **Step 3: Exclude local-only folders, then run the design lint and the gate**
+
+The checkout carries untracked `mockups/` (the approved reference renders) and `.superpowers/` (this plan's SDD ledger and screenshots). Biome has `vcs.useIgnoreFile: false`, so it scans both and `npm run lint` fails on them. Add `!mockups` and `!**/.superpowers` to `files.includes` in `biome.json`, and add both folders to `.gitignore`. Do not delete the ledger or the mocks.
 
 Run: `npm run lint:design`
 Expected: 0 errors, 0 warnings.
@@ -472,7 +475,7 @@ Expected: Firefox and WebKit pass; if WebKit's known keyboard failures remain, t
 - [ ] **Step 5: Commit**
 
 ```bash
-git add DESIGN.md AGENTS.md README.md scripts/check-artifacts.mjs
+git add DESIGN.md AGENTS.md README.md scripts/check-artifacts.mjs .gitignore biome.json
 git commit -m "docs: record the city-on-paper direction"
 ```
 
