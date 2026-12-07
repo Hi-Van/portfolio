@@ -59,6 +59,7 @@
 		{
 			"includes": [
 				"app/layout.tsx",
+				"components/city-frieze.tsx",
 				"components/icons/nav-mark.tsx",
 				"components/icons/footer-scene.tsx"
 			],

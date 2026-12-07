@@ -109,6 +109,10 @@ test.describe('hero', () => {
 	test('applies the hero type scale and the band figure colour', async ({
 		page,
 	}) => {
+		// The default 720px height triggers the short-height compaction, so
+		// read the poster scale at a taller viewport.
+		await page.setViewportSize({ width: 1280, height: 900 });
+
 		const scale = await page.evaluate(() => {
 			const heading = document.querySelector('#hero-title');
 			const deck = document.querySelector('.hero__deck');
@@ -149,7 +153,7 @@ test.describe('hero', () => {
 			return;
 		}
 
-		expect(scale.display).toBe(68);
+		expect(scale.display).toBeCloseTo(90.88, 0);
 		expect(scale.displayLine / scale.display).toBeCloseTo(1.06, 2);
 		expect(scale.deck).toBe(19);
 		expect(scale.deckLine / scale.deck).toBeCloseTo(1.56, 2);
@@ -158,6 +162,42 @@ test.describe('hero', () => {
 		expect(scale.gapColumn).toBe(14);
 		expect(scale.figure).toBe(40);
 		expect(scale.figureColor).toBe(scale.dataColor);
+	});
+
+	test('closes the fold with the city frieze and the level strip', async ({
+		page,
+	}) => {
+		const city = page.locator('.city');
+		await expect(city).toHaveCount(1);
+		await expect(city).toHaveAttribute(
+			'aria-label',
+			'A pixel city timeline, 2021 to now'
+		);
+		await expect(city.locator('svg[aria-hidden="true"]')).toHaveCount(2);
+		await expect(page.locator('.city__meta')).toContainText(
+			'Level 01 · New York'
+		);
+		await expect(page.locator('.city__meta')).toContainText('2021');
+		await expect(page.locator('.city__meta')).toContainText('now');
+	});
+
+	test('fits the fold in a 1000 by 670 viewport', async ({ page }) => {
+		await page.setViewportSize({ width: 1000, height: 670 });
+		const box = await page.locator('.hero').boundingBox();
+		expect(box).not.toBeNull();
+		if (!box) return;
+		expect(box.y + box.height).toBeLessThanOrEqual(671);
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth)
+		).toBeLessThanOrEqual(1000);
+	});
+
+	test('starts the proof band after the fold', async ({ page }) => {
+		const hero = await page.locator('.hero').boundingBox();
+		const proof = await page.locator('.proof').boundingBox();
+		expect(hero && proof).toBeTruthy();
+		if (!hero || !proof) return;
+		expect(proof.y).toBeGreaterThanOrEqual(hero.y + hero.height - 1);
 	});
 });
 

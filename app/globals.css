@@ -352,6 +352,224 @@
 	}
 }
 
+/* The fold's city frieze. The art is generated; these are the only fill and
+   motion rules it needs. Every mix is ink over paper, so both ramps read as
+   the same drawing; the lit windows, the pennant and the coins are the one
+   scoped colour exception. */
+@layer components {
+	.city {
+		animation: city-rise 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
+	}
+
+	.city__art {
+		display: block;
+		width: 100%;
+		height: clamp(210px, 30vh, 300px);
+	}
+
+	/* The swap is inclusive at 520: the narrow art owns 520 and below, the wide
+	   art owns 521 and up. Tailwind's `max-*` variants are exclusive, so this
+	   pair is authored here rather than as a pair of utilities. */
+	.city__art--narrow {
+		display: none;
+	}
+
+	.city__meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		min-height: 34px;
+		padding: 9px clamp(20px, 2.2vw, 32px) 11px;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 10.5px;
+		font-weight: 500;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.city__years {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.city__rule {
+		width: 14px;
+		height: 1px;
+		background: var(--line-strong);
+	}
+
+	.city__year--now {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	.city__year--now::before {
+		content: "";
+		width: 5px;
+		height: 5px;
+		background: var(--data);
+	}
+
+	.c-far {
+		fill: color-mix(in srgb, var(--ink) 8%, var(--paper));
+	}
+
+	.c-mid {
+		fill: color-mix(in srgb, var(--ink) 18%, var(--paper));
+	}
+
+	.c-near {
+		fill: color-mix(in srgb, var(--ink) 30%, var(--paper));
+	}
+
+	.c-top {
+		fill: color-mix(in srgb, var(--ink) 46%, var(--paper));
+	}
+
+	.c-window {
+		fill: color-mix(in srgb, var(--data) 55%, var(--paper));
+	}
+
+	.c-window-warm {
+		fill: color-mix(in srgb, var(--assume) 60%, var(--paper));
+	}
+
+	.c-twinkle {
+		fill: color-mix(in srgb, var(--assume) 60%, var(--paper));
+	}
+
+	.c-street {
+		fill: color-mix(in srgb, var(--ink) 22%, var(--paper));
+	}
+
+	.c-dash {
+		fill: var(--paper);
+	}
+
+	.c-pipe {
+		fill: color-mix(in srgb, var(--ink) 34%, var(--paper));
+	}
+
+	.c-pipe-dark {
+		fill: color-mix(in srgb, var(--ink) 54%, var(--paper));
+	}
+
+	.c-coin {
+		fill: var(--assume);
+	}
+
+	.c-flag {
+		fill: var(--data);
+	}
+
+	.c-figure {
+		fill: var(--ink);
+	}
+
+	.c-shirt {
+		fill: var(--body);
+	}
+
+	.c-cloud {
+		fill: color-mix(in srgb, var(--ink) 8%, var(--paper));
+	}
+
+	.c-bush {
+		fill: color-mix(in srgb, var(--ink) 24%, var(--paper));
+	}
+
+	.c-tree {
+		fill: color-mix(in srgb, var(--ink) 32%, var(--paper));
+	}
+
+	/* The three loops: the coins bob, the pennant sways at its pole, and two
+	   windows twinkle. The individual `translate` and `rotate` properties keep
+	   the pennant's own transform attribute intact. */
+	.city [data-nod="coins"] {
+		animation: city-bob 7s ease-in-out infinite;
+	}
+
+	.city [data-nod="pennant"] {
+		transform-box: fill-box;
+		transform-origin: 50% 100%;
+		animation: city-sway 6s ease-in-out infinite;
+	}
+
+	.city .c-twinkle {
+		animation: city-twinkle 10s ease-in-out infinite;
+	}
+
+	@media (max-width: 520px) {
+		.city__art--wide {
+			display: none;
+		}
+
+		.city__art--narrow {
+			display: block;
+		}
+
+		.city__year--mid,
+		.city__rule--mid {
+			display: none;
+		}
+	}
+
+	@media (max-height: 760px) {
+		.city__art {
+			height: 200px;
+		}
+	}
+}
+
+@keyframes city-rise {
+	from {
+		translate: 0 8px;
+	}
+
+	to {
+		translate: 0 0;
+	}
+}
+
+@keyframes city-bob {
+	0%,
+	100% {
+		translate: 0 0;
+	}
+
+	50% {
+		translate: 0 -1px;
+	}
+}
+
+@keyframes city-sway {
+	0%,
+	100% {
+		rotate: 0deg;
+	}
+
+	50% {
+		rotate: 1deg;
+	}
+}
+
+@keyframes city-twinkle {
+	0%,
+	100% {
+		opacity: 0.45;
+	}
+
+	50% {
+		opacity: 1;
+	}
+}
+
 @layer base {
 	html {
 		-webkit-text-size-adjust: 100%;

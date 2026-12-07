@@ -40,3 +40,7 @@ export const SITE = {
 	],
 	workLink: '#work',
 } as const;
+
+/** The fold's closing strip: the level on the left, the year trail right. */
+export const CITY_LABEL = 'Level 01 · New York';
+export const CITY_YEARS = ['2021', '2023', '2025', 'now'] as const;
