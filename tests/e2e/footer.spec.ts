@@ -118,3 +118,35 @@ test('footer: the scene is full bleed below 861', async ({ page }) => {
 
 	expect(mask).toBe('none');
 });
+
+test('sets the walker on the footer ground', async ({ page }) => {
+	await page.goto('/');
+	const walker = page.locator('.foot__walker');
+	await expect(walker).toHaveCount(1);
+	await expect(walker).toHaveAttribute('aria-hidden', 'true');
+	const style = await walker.evaluate((el) => {
+		const s = getComputedStyle(el);
+		return { position: s.position, width: s.width, height: s.height };
+	});
+	expect(style.position).toBe('absolute');
+	expect(style.width).toBe('20px');
+	expect(style.height).toBe('30px');
+});
+
+test('footer: the walker clears the phone meta', async ({ page }) => {
+	await page.setViewportSize({ width: 520, height: 900 });
+	await page.goto('/');
+
+	const walker = page.locator('.foot__walker');
+	await expect(walker).toBeVisible();
+
+	const clears = await walker.evaluate((el) => {
+		const meta = document.querySelector('.foot__meta');
+		if (!meta) return false;
+		const walkerBox = el.getBoundingClientRect();
+		const metaBox = meta.getBoundingClientRect();
+		return walkerBox.top >= metaBox.bottom;
+	});
+
+	expect(clears).toBe(true);
+});
