@@ -231,15 +231,17 @@ Append to `tests/e2e/hero.spec.ts`:
 
 ```ts
 test('clears the phone dock with the meta strip above the city', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const city = await page.locator('.city').boundingBox();
-  const art = await page.locator('.city svg:visible').boundingBox();
-  const bar = await page.locator('header.top .bar').boundingBox();
-  const meta = await page.locator('.city__meta').boundingBox();
-  expect(city && art && bar && meta).toBeTruthy();
-  if (!city || !art || !bar || !meta) return;
-  expect(city.y + city.height).toBeLessThanOrEqual(bar.y + 1);
-  expect(meta.y).toBeLessThan(art.y);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const city = await page.locator('.city').boundingBox();
+    const art = await page.locator('.city svg:visible').boundingBox();
+    const bar = await page.locator('header.top .bar').boundingBox();
+    const meta = await page.locator('.city__meta').boundingBox();
+    expect(city && art && bar && meta, `${width}`).toBeTruthy();
+    if (!city || !art || !bar || !meta) continue;
+    expect(city.y + city.height, `${width} dock`).toBeLessThanOrEqual(bar.y + 1);
+    expect(meta.y, `${width} meta`).toBeLessThan(art.y);
+  }
 });
 
 test('keeps every nod inside a 320 and a 520 viewport', async ({ page }) => {
@@ -264,7 +266,7 @@ Expected: FAIL — the dock overlaps, the meta sits below the art, or a nod is c
 
 - [ ] **Step 3: Implement the responsive rules**
 
-In `app/globals.css`: `.city__art` height `clamp(210px, 30vh, 300px)`; at `max-width: 861px` the hero gets `padding-bottom: calc(66px + env(safe-area-inset-bottom))`, the city meta is placed before the art by flex `order`, and the art is `clamp(190px, 26vh, 220px)`; at `max-width: 520px` the art is `190px`. The wide SVG hides at 520 and the narrow shows. Keep the meta above the art at ≤861, below it above 861. The compact clearance from Task 3 stays: 92px above 861, 20px at/below 861; do not reintroduce a 20px top padding above 861.
+In `app/globals.css`: `.city__art` height `clamp(210px, 30vh, 300px)`; at `max-width: 860px` the hero gets `padding-bottom: calc(66px + env(safe-area-inset-bottom))`, the city meta is placed before the art by flex `order`, and the art is `clamp(190px, 26vh, 220px)`; at `max-width: 520px` the art is `190px`; at `max-width: 360px` it is `180px` so the 320×844 fold still clears the dock. The wide SVG hides at 520 and the narrow shows. Keep the meta above the art at ≤860, below it above 860. The compact clearance from Task 3 stays: 92px above 861, 20px at/below 860; do not reintroduce a 20px top padding above 861.
 
 - [ ] **Step 4: Re-run and confirm**
 

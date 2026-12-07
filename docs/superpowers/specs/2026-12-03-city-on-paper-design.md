@@ -185,15 +185,16 @@ One authored moment, then quiet:
 
 ### 7. Responsive
 
-- **Above 861:** island floats at the top; meta strip below the city; wide frieze.
-- **861 and below:** the island docks at the bottom, as it does today (56px bar, 10px offset). The hero
+- **861 and above:** island floats at the top; meta strip below the city; wide frieze.
+- **860 and below** (the island's actual dock boundary): the island docks at the bottom, as it does today (56px bar, 10px offset). The hero
   reserves **66px** of bottom clearance and the meta strip moves **above** the frieze, so the dock never
   covers text or art. The city's bottom edge sits on that clearance line, not under the dock. The
   existing dock test still passes; add an assertion that the city's bottom is at or above the dock's top.
 - **860:** city to 220px, meta strip may wrap to two lines, hero text stays centred.
 - **520:** narrow frieze, city to 190px; the meta strip drops the year trail to `2021 → now`. The
   figure, coins, pipe and pennant all survive in the narrow composition.
-- **320:** no horizontal overflow in either theme; the name may set at 44px and wrap to three lines.
+- **320:** no horizontal overflow in either theme; the art drops to 180px so the fold still clears the
+  dock; the name may set at 44px and wrap to three lines.
 - The name steps with the existing clamps; the 1080/860/520 type steps do not change.
 
 ### 8. Accessibility
