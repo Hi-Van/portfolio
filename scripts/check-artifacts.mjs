@@ -30,12 +30,16 @@ function read(relativePath) {
 
 const NAV_MARKUP = 'components/icons/nav-mark-markup.ts';
 const FOOTER_MARKUP = 'components/icons/footer-markup.ts';
+const CITY_MARKUP = 'components/icons/city-markup.ts';
 const ICONS_DIR = 'components/icons';
 const REGISTRY = 'components/icons/index.tsx';
 const ART_WRAPPERS = [
 	'components/icons/nav-mark.tsx',
 	'components/icons/footer-scene.tsx',
+	'components/city-frieze.tsx',
 ];
+const CITY_NODS = ['figure', 'pennant', 'pipe', 'coins', 'cloud', 'bush'];
+const CITY_NODE_BUDGET = 550;
 
 check(
 	!hasExecutableMarkup('<rect x="1" y="2" />'),
@@ -64,9 +68,11 @@ check(
 
 const navMarkup = read(NAV_MARKUP);
 const footerMarkup = read(FOOTER_MARKUP);
+const cityMarkup = read(CITY_MARKUP);
 
 check(navMarkup !== null, `${NAV_MARKUP} exists`);
 check(footerMarkup !== null, `${FOOTER_MARKUP} exists`);
+check(cityMarkup !== null, `${CITY_MARKUP} exists`);
 
 if (navMarkup !== null) {
 	check(!/<svg\b/i.test(navMarkup), 'nav mark holds inner markup only');
@@ -84,6 +90,36 @@ if (footerMarkup !== null) {
 	check(
 		!hasExecutableMarkup(footerMarkup),
 		'footer scene holds no executable markup'
+	);
+}
+
+if (cityMarkup !== null) {
+	// The generated module is TypeScript, so the attribute quotes arrive
+	// backslash-escaped. Unescape for the semantic scans.
+	const markup = cityMarkup.replaceAll('\\"', '"');
+
+	check(!/<svg\b/i.test(markup), 'city frieze holds inner markup only');
+	check(
+		!hasExecutableMarkup(markup),
+		'city frieze holds no executable markup'
+	);
+	check(
+		!/https?:\/\//i.test(markup),
+		'city frieze makes no remote reference'
+	);
+
+	const nods = new Set(
+		[...markup.matchAll(/data-nod="([^"]*)"/g)].map((match) => match[1])
+	);
+
+	for (const nod of CITY_NODS) {
+		check(nods.has(nod), `city frieze carries the ${nod} nod`);
+	}
+
+	const cityNodes = (cityMarkup.match(/<(?:rect|path)\b/g) ?? []).length;
+	check(
+		cityNodes <= CITY_NODE_BUDGET,
+		`city frieze holds at most ${CITY_NODE_BUDGET} rect and path nodes (found ${cityNodes})`
 	);
 }
 
