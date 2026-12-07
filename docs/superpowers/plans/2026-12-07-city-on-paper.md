@@ -159,6 +159,8 @@ test('starts the proof band after the fold', async ({ page }) => {
 });
 ```
 
+Also update the existing "applies the hero type scale" test in the same file: it pins `display` to 68. The spec replaces that with `clamp(58px, 7.1vw, 100px)`, so at the default 1280 viewport assert `expect(scale.display).toBeCloseTo(90.88, 0)` and keep the `1.06` line ratio. The rest of that test (deck 19, gap 12/14, figure 40) is unchanged.
+
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `npm run build && npx playwright test tests/e2e/hero.spec.ts --project=chromium`
@@ -285,7 +287,7 @@ git commit -m "feat: clear the phone dock in the fold"
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces: `SectionHead` gains `index: string`; `QuestionBlock` is an `SVGProps<SVGSVGElement>` icon with `data-icon="question-block"`.
+- Produces: `SectionHead` gains `index: string` and a `data-section={id}` attribute on the head; `QuestionBlock` is an `SVGProps<SVGSVGElement>` icon with `data-icon="question-block"`.
 
 - [ ] **Step 1: Write the failing section tests**
 
@@ -294,11 +296,11 @@ Append to `tests/e2e/sections.spec.ts`:
 ```ts
 test('numbers the three sections and marks About with the block', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#about-title .section__index')).toHaveText('01');
-  await expect(page.locator('#stack-title .section__index')).toHaveText('02');
-  await expect(page.locator('#work-title .section__index')).toHaveText('03');
+  await expect(page.locator('[data-section="about-title"] .section__index')).toHaveText('01');
+  await expect(page.locator('[data-section="stack-title"] .section__index')).toHaveText('02');
+  await expect(page.locator('[data-section="work-title"] .section__index')).toHaveText('03');
   await expect(page.locator('#about-title [data-icon="question-block"]')).toHaveCount(1);
-  await expect(page.locator('#about-title')).toContainText('About');
+  await expect(page.locator('#about-title')).toHaveText('About');
 });
 ```
 
@@ -309,7 +311,7 @@ Expected: FAIL — no `.section__index`.
 
 - [ ] **Step 3: Implement the index and the icon**
 
-Add `index: string` to `SectionHeadProps` and render `<span className="section__index font-pixel text-[18px] leading-none font-normal text-ink">{index}</span>` before the icon inside the `h2`; keep the icon, label, note and rule. Pass `index="01"` from About with `<QuestionBlock {...PIXEL_ICON_PROPS} width={20} height={20} className="text-subtle" />`, `index="02"` from Stack, `index="03"` from Work. `QuestionBlock` uses the `Icon` shell with a 20×20 viewBox: a 1px square outline, a three-pixel stem, and a 2px dot, all in `currentColor`, `shapeRendering="crispEdges"`.
+Add `index: string` to `SectionHeadProps` and `data-section={id}` to the head. Render a `.section__title` flex wrapper inside the head: `<span className="section__index font-pixel text-[18px] leading-none font-normal text-ink" aria-hidden="true">{index}</span>` followed by the existing `h2`. The index sits **outside** the heading, so `#about-title`'s text and accessible name stay `About`; the accessibility spec depends on that. Keep the icon, label, note and rule. Pass `index="01"` from About with `<QuestionBlock {...PIXEL_ICON_PROPS} width={20} height={20} className="text-subtle" />`, `index="02"` from Stack, `index="03"` from Work. `QuestionBlock` uses the `Icon` shell with a 20×20 viewBox: a 1px square outline, a three-pixel stem, and a 2px dot, all in `currentColor`, `shapeRendering="crispEdges"`.
 
 - [ ] **Step 4: Re-run**
 
